@@ -16,6 +16,7 @@ import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
+import * as RcRef from "effect/RcRef";
 import * as References from "effect/References";
 import * as Schema from "effect/Schema";
 import * as Scheduler from "effect/Scheduler";
@@ -468,6 +469,8 @@ const READER_POOL_SIZE = 4;
 const READER_STARTUP_TIMEOUT = Duration.seconds(10);
 const READER_RETRY_DELAY = Duration.seconds(1);
 const READER_RETRY_MAX_DELAY = Duration.minutes(1);
+// Each reader is a V8 isolate plus its own page and statement caches; stop the ones a burst left idle.
+const READER_IDLE_TIME_TO_LIVE = Duration.minutes(1);
 
 type WhileWaiting = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 
@@ -868,18 +871,18 @@ const makeReader = Effect.fnUntraced(function* (
   pool: { unavailable: boolean },
   whileWaiting: WhileWaiting,
 ) {
-  const acquire = yield* makeWorkerConnection({
-    filename,
-    role: "reader",
-    readOnly: true,
-    whileWaiting,
+  // Every claim holds a reference, so a worker stops only with no read or transaction on it.
+  const worker = yield* RcRef.make({
+    acquire: makeWorkerConnection({ filename, role: "reader", readOnly: true, whileWaiting }),
+    idleTimeToLive: READER_IDLE_TIME_TO_LIVE,
   });
+  const acquire = Effect.flatten(RcRef.get(worker));
   const scope = yield* Effect.scope;
   const context = yield* Effect.context<never>();
 
   const recover = (delay: Duration.Duration): Effect.Effect<void> =>
     Effect.sleep(delay).pipe(
-      Effect.andThen(acquire),
+      Effect.andThen(Effect.scoped(acquire)),
       Effect.matchEffect({
         onSuccess: () =>
           Effect.suspend(() => {
@@ -900,27 +903,28 @@ const makeReader = Effect.fnUntraced(function* (
       }),
     );
 
-  return Effect.suspend((): Effect.Effect<SqlConnection.Connection | undefined> =>
-    pool.unavailable
-      ? Effect.undefined
-      : acquire.pipe(
-          Effect.map((connection) => (pool.unavailable ? undefined : connection)),
-          Effect.catch((error) => {
-            if (pool.unavailable) return Effect.undefined;
-            pool.unavailable = true;
-            const { reason, permanent } = startFailure(error);
-            // Pool state belongs to the client: never log or retry with the failed read's services.
-            return Effect.logWarning("SQLite reader worker unavailable; reads use the writer", {
-              reason,
-            }).pipe(
-              Effect.andThen(
-                permanent ? Effect.void : Effect.forkIn(recover(READER_RETRY_DELAY), scope),
-              ),
-              Effect.updateContext((_: Context.Context<never>) => context),
-              Effect.as(undefined),
-            );
-          }),
-        ),
+  return Effect.suspend(
+    (): Effect.Effect<SqlConnection.Connection | undefined, never, Scope.Scope> =>
+      pool.unavailable
+        ? Effect.undefined
+        : acquire.pipe(
+            Effect.map((connection) => (pool.unavailable ? undefined : connection)),
+            Effect.catch((error) => {
+              if (pool.unavailable) return Effect.undefined;
+              pool.unavailable = true;
+              const { reason, permanent } = startFailure(error);
+              // Pool state belongs to the client: never log or retry with the failed read's services.
+              return Effect.logWarning("SQLite reader worker unavailable; reads use the writer", {
+                reason,
+              }).pipe(
+                Effect.andThen(
+                  permanent ? Effect.void : Effect.forkIn(recover(READER_RETRY_DELAY), scope),
+                ),
+                Effect.updateContext((_: Context.Context<never>) => context),
+                Effect.as(undefined),
+              );
+            }),
+          ),
   );
 });
 
@@ -1277,21 +1281,22 @@ const make = Effect.fn("makeWithDatabase")(function* (
           // Holding a permit leaves a slot idle; the lowest wins, so idle slots never start a worker.
           const reader = readers.find((slot) => !slot.claimed)!;
           reader.claimed = true;
+          const claimScope = Scope.makeUnsafe();
           const release = Effect.andThen(
             Effect.sync(() => {
               reader.claimed = false;
             }),
-            readerAdmission.release(1),
+            Effect.andThen(Scope.close(claimScope, Exit.void), readerAdmission.release(1)),
           );
-          return Effect.as(claimed(release), reader);
+          return Effect.as(claimed(release), { reader, claimScope });
         }),
       );
       return Effect.flatMap(
         // A scheduler yield after taking the permit must not precede its release finalizer.
         Effect.provideService(claim, Scheduler.PreventSchedulerYield, true),
-        (reader) =>
+        ({ reader, claimScope }) =>
           Effect.flatMap(
-            Effect.provideService(reader.acquire, ReadOnly, restore),
+            Scope.provide(Effect.provideService(reader.acquire, ReadOnly, restore), claimScope),
             (readerConnection) =>
               readerConnection === undefined
                 ? writer
