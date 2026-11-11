@@ -635,6 +635,8 @@ export interface DesktopPreviewTabState {
   capturing: boolean;
   /** A streamed viewer's panel size, which a fill tab takes while no desktop window shows it. */
   viewerSize: { readonly width: number; readonly height: number } | null;
+  /** DevTools or the thread's running agent turn uses the guest, so the client keeps it alive while hidden. */
+  inUse: boolean;
   favicon?: DesktopPreviewFavicon;
   updatedAt: string;
 }
