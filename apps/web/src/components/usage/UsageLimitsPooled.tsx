@@ -29,7 +29,11 @@ import {
 } from "react";
 
 import { ensureLocalApi } from "../../localApi";
-import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
+import {
+  persistClientSettingsPatch,
+  useClientSettings,
+  usePrimarySettings,
+} from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import {
   deriveProviderInstanceEntries,
@@ -44,6 +48,7 @@ import { Button } from "../ui/button";
 import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { Switch } from "../ui/switch";
 import { PaceIcon, ResetCreditDialog, barColor, usePaceMark, useResetCredit } from "./UsageLimits";
 import {
   collectExternalUsageLinks,
@@ -869,6 +874,7 @@ export function UsageLimitsPooled({
   );
   return (
     <div className="flex flex-col gap-8">
+      <UsageStripToggle />
       {pools.length === 0 &&
       notices.length === 0 &&
       externalLinks.length === 0 &&
@@ -954,6 +960,22 @@ export function UsageLimitsPooled({
       ))}
       <LimitNotices notices={notices} />
     </div>
+  );
+}
+
+function UsageStripToggle() {
+  const enabled = useClientSettings((s) => s.chatUsageStripEnabled);
+  return (
+    <label className="-mb-6 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+      Show usage above chat
+      <Switch
+        size="sm"
+        checked={enabled}
+        onCheckedChange={(checked) =>
+          void persistClientSettingsPatch({ chatUsageStripEnabled: Boolean(checked) })
+        }
+      />
+    </label>
   );
 }
 
