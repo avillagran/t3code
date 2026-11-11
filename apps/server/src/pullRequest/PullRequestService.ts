@@ -157,7 +157,7 @@ const COMMIT_DIFF_CACHE_TTL = Duration.minutes(10);
 const LIST_STATS_CACHE_TTL = Duration.seconds(60);
 const FILES_VIEWED_CACHE_TTL = Duration.seconds(15);
 const DIFF_STALE_WINDOW = Duration.minutes(10);
-const DIFF_SWEEP_INTERVAL = Duration.minutes(1);
+const CACHE_SWEEP_INTERVAL = Duration.minutes(1);
 const VIEWER_CACHE_TTL = Duration.minutes(10);
 const STALE_DETAIL_WINDOW = Duration.minutes(10);
 const isPullRequestProviderError = Schema.is(PullRequestProviderError);
@@ -3601,7 +3601,7 @@ const make = Effect.gen(function* () {
         )) {
           held.delete(evicted);
         }
-        armDiffSweep();
+        armCacheSweep();
       });
     const serve = <E>(key: string, read: Effect.Effect<PullRequestDiffResult, E>) => {
       const recorded = read.pipe(Effect.tap((value) => record(key, value)));
@@ -3620,6 +3620,11 @@ const make = Effect.gen(function* () {
     });
     return { serve, dropExpired };
   })();
+
+  const sweptLookup =
+    <A, E, R>(lookup: (key: string) => Effect.Effect<A, E, R>) =>
+    (key: string) =>
+      lookup(key).pipe(Effect.ensuring(Effect.sync(armCacheSweep)));
 
   const makeLastGoodRead = <A>(capacity: number) => {
     const held = new Map<string, { readonly at: number; readonly value: A }>();
@@ -3982,7 +3987,7 @@ const make = Effect.gen(function* () {
         );
 
   const listCache = yield* Cache.makeWith(
-    (key: string) => {
+    sweptLookup((key: string) => {
       const [
         ,
         state,
@@ -4023,7 +4028,7 @@ const make = Effect.gen(function* () {
         brief,
         ...(cursorEntries === null ? {} : { cursors: Object.fromEntries(cursorEntries) }),
       } as Parameters<typeof listUncached>[0]);
-    },
+    }),
     {
       capacity: LIST_CACHE_CAPACITY,
       // A failed continuation or refill is retried with the same key, so it must read again.
@@ -4102,7 +4107,7 @@ const make = Effect.gen(function* () {
       };
     });
   const checksCache = yield* Cache.makeWith(
-    (key: string) => {
+    sweptLookup((key: string) => {
       const input = refOfCacheKey(key);
       return requireProject(input).pipe(
         Effect.flatMap((project) =>
@@ -4132,7 +4137,7 @@ const make = Effect.gen(function* () {
                 ),
         ),
       );
-    },
+    }),
     {
       capacity: DETAIL_CACHE_CAPACITY,
       // Expire from the read's start so checks seeded from a slow detail read keep their age.
@@ -4153,7 +4158,7 @@ const make = Effect.gen(function* () {
   );
 
   const watchFingerprintCache = yield* Cache.makeWith(
-    (key: string) => {
+    sweptLookup((key: string) => {
       const input = refOfCacheKey(key);
       return requireProject(input).pipe(
         Effect.flatMap((project) =>
@@ -4169,7 +4174,7 @@ const make = Effect.gen(function* () {
                 .pipe(Effect.mapError(toPullRequestError("watchFingerprint"))),
         ),
       );
-    },
+    }),
     {
       capacity: DETAIL_CACHE_CAPACITY,
       timeToLive: (exit) => (Exit.isSuccess(exit) ? CHECKS_CACHE_TTL : Duration.zero),
@@ -4177,7 +4182,7 @@ const make = Effect.gen(function* () {
   );
 
   const detailCache = yield* Cache.makeWith(
-    (key: string) => {
+    sweptLookup((key: string) => {
       const statsKey = statsCacheKey(key);
       const ref = refOfCacheKey(key);
       return detailUncached(ref).pipe(
@@ -4215,7 +4220,7 @@ const make = Effect.gen(function* () {
           }),
         ),
       );
-    },
+    }),
     {
       capacity: DETAIL_CACHE_CAPACITY,
       timeToLive: (exit) =>
@@ -4341,11 +4346,14 @@ const make = Effect.gen(function* () {
   };
 
   const makeActivityCache = (mode?: "conversation") =>
-    Cache.makeWith((key: string) => activityUncached(refOfCacheKey(key), mode), {
-      capacity: DETAIL_CACHE_CAPACITY,
-      timeToLive: (exit, key) =>
-        Exit.isSuccess(exit) ? detailTimeToLive(lastGoodSummary.peek(key)?.state) : Duration.zero,
-    });
+    Cache.makeWith(
+      sweptLookup((key: string) => activityUncached(refOfCacheKey(key), mode)),
+      {
+        capacity: DETAIL_CACHE_CAPACITY,
+        timeToLive: (exit, key) =>
+          Exit.isSuccess(exit) ? detailTimeToLive(lastGoodSummary.peek(key)?.state) : Duration.zero,
+      },
+    );
 
   const activityCache = yield* makeActivityCache();
   const conversationCache = yield* makeActivityCache("conversation");
@@ -4381,7 +4389,7 @@ const make = Effect.gen(function* () {
   );
 
   const changeBreakdownCache = yield* Cache.makeWith(
-    (key: string) => {
+    sweptLookup((key: string) => {
       const ref = refOfCacheKey(key);
       return requireProject(ref).pipe(
         Effect.flatMap((project) => {
@@ -4398,7 +4406,7 @@ const make = Effect.gen(function* () {
           );
         }),
       );
-    },
+    }),
     {
       capacity: DETAIL_CACHE_CAPACITY,
       timeToLive: (exit, key) =>
@@ -4407,9 +4415,9 @@ const make = Effect.gen(function* () {
   );
 
   const previewCache = yield* Cache.makeWith(
-    (key: string) => {
+    sweptLookup((key: string) => {
       return previewUncached(refOfCacheKey(key));
-    },
+    }),
     {
       capacity: DETAIL_CACHE_CAPACITY,
       timeToLive: (exit) =>
@@ -4471,24 +4479,40 @@ const make = Effect.gen(function* () {
       },
     },
   );
-  // Diffs expire only when their keys are reread; push-dependent keys leave closed pages' patches retained.
-  let diffSweepPending = false;
+  // Cache entries expire only when their keys are reread; epoch- and push-dependent keys never are.
+  let cacheSweepPending = false;
   // Fork in service context atomically with the flag to avoid stranded flags and retained caller requests.
-  const armDiffSweep = () => {
-    if (diffSweepPending) return;
-    diffSweepPending = true;
-    runFork(Effect.forkIn(sweepDiffs, scope));
+  const armCacheSweep = () => {
+    if (cacheSweepPending) return;
+    cacheSweepPending = true;
+    runFork(Effect.forkIn(sweepCaches, scope));
   };
-  const sweepDiffs: Effect.Effect<void> = Effect.sleep(DIFF_SWEEP_INTERVAL).pipe(
+  const sweptCacheKeys = () => [
+    Cache.keys(diffCache),
+    Cache.keys(listCache),
+    Cache.keys(checksCache),
+    Cache.keys(watchFingerprintCache),
+    Cache.keys(detailCache),
+    Cache.keys(activityCache),
+    Cache.keys(conversationCache),
+    Cache.keys(changeBreakdownCache),
+    Cache.keys(previewCache),
+    Cache.keys(filesViewedCache),
+    Cache.keys(listStatsCache),
+  ];
+  const sweepCaches: Effect.Effect<void> = Effect.sleep(CACHE_SWEEP_INTERVAL).pipe(
     Effect.andThen(
       Effect.suspend(() => {
-        diffSweepPending = false;
+        cacheSweepPending = false;
         return staleDiff.dropExpired;
       }),
     ),
-    Effect.zipWith(Cache.keys(diffCache), (stale, keys) => stale + Array.from(keys).length),
+    Effect.zipWith(
+      Effect.suspend(() => Effect.all(sweptCacheKeys())),
+      (stale, live) => live.reduce((held, keys) => held + Array.from(keys).length, stale),
+    ),
     Effect.map((held) => {
-      if (held > 0) armDiffSweep();
+      if (held > 0) armCacheSweep();
     }),
   );
   const readDiff = (input: PullRequestDiffInput) => {
@@ -4512,7 +4536,7 @@ const make = Effect.gen(function* () {
     );
     const read = Cache.get(diffCache, key).pipe(
       Effect.ensuring(evictDiffs),
-      Effect.ensuring(Effect.sync(armDiffSweep)),
+      Effect.ensuring(Effect.sync(armCacheSweep)),
     );
     return { key, read };
   };
@@ -4552,10 +4576,10 @@ const make = Effect.gen(function* () {
     );
 
   const filesViewedCache = yield* Cache.makeWith(
-    (key: string) => {
+    sweptLookup((key: string) => {
       const [referenceKey] = JSON.parse(key) as [string, number];
       return viewedFiles.filesViewed(refOfCacheKey(referenceKey));
-    },
+    }),
     {
       capacity: FILES_VIEWED_CACHE_CAPACITY,
       timeToLive: (exit) => (Exit.isSuccess(exit) ? FILES_VIEWED_CACHE_TTL : Duration.zero),
@@ -4570,7 +4594,7 @@ const make = Effect.gen(function* () {
     );
 
   const listStatsCache = yield* Cache.makeWith(
-    (key: string) => {
+    sweptLookup((key: string) => {
       const [, refs] = JSON.parse(key) as [
         number,
         ReadonlyArray<[string, string, string, number, number]>,
@@ -4585,7 +4609,7 @@ const make = Effect.gen(function* () {
       } as unknown as PullRequestListStatsInput).pipe(
         Effect.zipWith(Clock.currentTimeMillis, (result, at) => ({ result, at })),
       );
-    },
+    }),
     {
       capacity: LIST_STATS_CACHE_CAPACITY,
       timeToLive: (exit) => (Exit.isSuccess(exit) ? LIST_STATS_CACHE_TTL : Duration.zero),
