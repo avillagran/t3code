@@ -2725,6 +2725,42 @@ it.layer(
     }),
   );
 
+  it.effect("keeps an exited terminal's history only on disk and still shows and restarts it", () =>
+    Effect.gen(function* () {
+      const { manager, ptyAdapter } = yield* createManager();
+      yield* manager.open(openInput());
+      const exited = yield* Deferred.make<void>();
+      const unsubscribeExit = yield* manager.subscribe((event) =>
+        event.type === "exited"
+          ? Deferred.succeed(exited, undefined).pipe(Effect.asVoid)
+          : Effect.void,
+      );
+      yield* Effect.addFinalizer(() => Effect.sync(unsubscribeExit));
+      ptyAdapter.processes[0]!.emitData("before exit\n");
+      ptyAdapter.processes[0]!.emitExit({ exitCode: 0, signal: 0 });
+      yield* Deferred.await(exited);
+
+      const events: TerminalAttachStreamEvent[] = [];
+      const unsubscribe = yield* manager.attachStream({ ...openInput(), resume: true }, (event) =>
+        Effect.sync(() => {
+          events.push(event);
+        }),
+      );
+      unsubscribe();
+      expect(events).toMatchObject([
+        { type: "snapshot", snapshot: { status: "exited", history: "before exit\n" } },
+      ]);
+      expect(ptyAdapter.spawnInputs).toHaveLength(1);
+
+      const restarted = yield* manager.open(openInput());
+      expect(restarted).toMatchObject({ status: "running", history: "" });
+      ptyAdapter.processes[1]!.emitData("after restart\n");
+      yield* manager.close({ threadId: "thread-1" });
+      const reopened = yield* manager.open(openInput());
+      expect(reopened.history).toContain("after restart\n");
+    }),
+  );
+
   it.effect("observes exited terminals without restarting and rejects missing sessions", () =>
     Effect.gen(function* () {
       const { manager, ptyAdapter } = yield* createManager();
