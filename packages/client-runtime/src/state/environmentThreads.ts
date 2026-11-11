@@ -70,7 +70,7 @@ import {
   recordProjectionArrayReplacement,
   restoreCachedProjectionVisibility,
 } from "./orchestrationV2Projection.ts";
-import { THREAD_SNAPSHOT_IDLE_TTL_MS } from "./threadRetention.ts";
+import { createResumeRetention, THREAD_SNAPSHOT_IDLE_TTL_MS } from "./threadRetention.ts";
 import { removedEnvironmentIds } from "./environmentStreams.ts";
 import { followStreamInEnvironment } from "./runtime.ts";
 import * as ThreadHistoryController from "./threadHistoryController.ts";
@@ -2123,6 +2123,7 @@ const make = Effect.gen(function* () {
   const activeSyncs = new Map<string, Set<Deferred.Deferred<void>>>();
   // Threads whose latest page is loading. A deletion takes its thread out, which drops the page.
   const loadingPages = new Set<string>();
+  const retention = createResumeRetention();
   // Keyed like the live syncs, and held by each one, so it lives the idle TTL past the last.
   const resumes = yield* RcMap.make({
     lookup: (key: string) =>
@@ -2136,10 +2137,11 @@ const make = Effect.gen(function* () {
             activeResumes.set(environmentId, entries);
           }
           entries.set(key, cache);
-          return cache;
+          return { cache, forget: retention.track(key, cache) };
         }),
-        (cache) =>
+        ({ cache, forget }) =>
           Effect.sync(() => {
+            forget();
             const { environmentId } = parseThreadKey(key);
             const entries = activeResumes.get(environmentId);
             if (entries === undefined || entries.get(key) !== cache) return;
@@ -2166,7 +2168,7 @@ const make = Effect.gen(function* () {
   const states = yield* RcMap.make({
     lookup: Effect.fn("EnvironmentThreads.sync")(function* (key: string) {
       const { environmentId, threadId } = parseThreadKey(key);
-      const resume = yield* RcMap.get(resumes, key);
+      const { cache: resume } = yield* RcMap.get(resumes, key);
       // A restored backup can bring a deleted thread back under lower sequences, so a new reader
       // inherits neither the deletion nor the page it kept from being saved.
       if (resume.deletedAt !== undefined) {
@@ -2174,6 +2176,8 @@ const make = Effect.gen(function* () {
         resume.snapshot = undefined;
         resume.owner = undefined;
       }
+      const unmount = retention.mount(key, resume);
+      yield* Effect.addFinalizer(() => Effect.sync(unmount));
       yield* Effect.acquireRelease(
         Effect.sync(() => {
           const ended = Deferred.makeUnsafe<void>();
@@ -2341,7 +2345,7 @@ const make = Effect.gen(function* () {
     forget: Effect.fn("EnvironmentThreads.forget")(function* (ref, deletedAt) {
       const key = threadKey(ref);
       loadingPages.delete(key);
-      const resume = yield* RcMap.get(resumes, key);
+      const { cache: resume } = yield* RcMap.get(resumes, key);
       resume.deletedAt = deletedAt;
       yield* cache
         .removeThread(ref.environmentId, ref.threadId)
