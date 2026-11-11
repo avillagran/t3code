@@ -4,6 +4,7 @@ import {
   ChartNoAxesColumnIcon,
   SettingsIcon,
   GiftIcon,
+  KanbanIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
@@ -358,6 +359,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             }
             label={gt`Wrapped 2026`}
             onClick={handleWrappedClick}
+          />
+          <SidebarUtilityItem
+            icon={<KanbanIcon />}
+            label="Task board"
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/board" });
+            }}
           />
         </>
       )}
