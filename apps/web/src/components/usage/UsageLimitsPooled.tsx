@@ -865,7 +865,6 @@ export function UsageLimitsPooled({
   );
   return (
     <div className="flex flex-col gap-8">
-      <UsageStripToggle />
       {pools.length === 0 &&
       notices.length === 0 &&
       externalLinks.length === 0 &&
@@ -950,22 +949,6 @@ export function UsageLimitsPooled({
       ))}
       <LimitNotices notices={notices} />
     </div>
-  );
-}
-
-function UsageStripToggle() {
-  const enabled = useClientSettings((s) => s.chatUsageStripEnabled);
-  return (
-    <label className="-mb-4 flex items-center justify-end gap-2 text-xs text-muted-foreground">
-      <T>Show usage above chat</T>
-      <Switch
-        size="sm"
-        checked={enabled}
-        onCheckedChange={(checked) =>
-          void persistClientSettingsPatch({ chatUsageStripEnabled: Boolean(checked) })
-        }
-      />
-    </label>
   );
 }
 
