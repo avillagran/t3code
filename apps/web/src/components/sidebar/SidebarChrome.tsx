@@ -224,17 +224,25 @@ function SidebarUtilityItem({
   icon,
   label,
   onClick,
+  isActive = false,
 }: {
   icon: ReactNode;
   label: string;
   onClick: () => void;
+  isActive?: boolean;
 }) {
   return (
     // Shrinks only when the footer row runs out of room.
     <SidebarMenuItem className="min-w-0 *:max-w-full">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton
+            aria-label={label}
+            aria-current={isActive ? "page" : undefined}
+            isActive={isActive}
+            onClick={onClick}
+            size="icon"
+          >
             {icon}
           </SidebarMenuButton>
         }
@@ -254,6 +262,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const isWrappedUnopened = useWrappedUnopened();
+  const isOnBoard = useLocation({ select: (location) => location.pathname === "/board" });
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
@@ -363,9 +372,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           <SidebarUtilityItem
             icon={<KanbanIcon />}
             label="Task board"
+            isActive={isOnBoard}
             onClick={() => {
               closeMobileSidebar();
-              void navigate({ to: "/board" });
+              void (isOnBoard ? navigateToMainApp() : navigate({ to: "/board" }));
             }}
           />
         </>
