@@ -23,7 +23,11 @@ import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { Fragment, useLayoutEffect, useState } from "react";
 
-import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
+import {
+  persistClientSettingsPatch,
+  useClientSettings,
+  usePrimarySettings,
+} from "../../hooks/useSettings";
 import { observeResize } from "../../lib/observeResize";
 import { environmentPresentations } from "../../state/presentation";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
@@ -40,6 +44,7 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
+import { Switch } from "../ui/switch";
 import { UsageLimitsPooled } from "./UsageLimitsPooled";
 import { formatResetsIn, resetCreditChoices } from "@t3tools/shared/usageLimitsCopy";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
@@ -433,5 +438,26 @@ export function UsageLimitsSection({
       ];
     }),
   );
-  return <UsageLimitsPooled presentations={selected} now={now} />;
+  return (
+    <>
+      <UsageStripToggle />
+      <UsageLimitsPooled presentations={selected} now={now} />
+    </>
+  );
+}
+
+function UsageStripToggle() {
+  const enabled = useClientSettings((s) => s.chatUsageStripEnabled);
+  return (
+    <label className="mb-4 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+      Show usage above chat
+      <Switch
+        size="sm"
+        checked={enabled}
+        onCheckedChange={(checked) =>
+          void persistClientSettingsPatch({ chatUsageStripEnabled: Boolean(checked) })
+        }
+      />
+    </label>
+  );
 }
