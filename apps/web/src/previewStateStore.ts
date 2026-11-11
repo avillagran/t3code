@@ -26,6 +26,7 @@ export interface DesktopPreviewOverlay {
   audible: boolean;
   controller: "human" | "agent" | "none";
   viewerSize: { readonly width: number; readonly height: number } | null;
+  inUse: boolean;
   favicon: DesktopPreviewFavicon | null;
 }
 
@@ -419,6 +420,7 @@ function isPreviewStateEqual(
       previous.controller === next.controller &&
       previous.viewerSize?.width === next.viewerSize?.width &&
       previous.viewerSize?.height === next.viewerSize?.height &&
+      previous.inUse === next.inUse &&
       previous.favicon?.dataUrl === next.favicon?.dataUrl &&
       previous.favicon?.pageUrl === next.favicon?.pageUrl &&
       previous.favicon?.capturedAt === next.favicon?.capturedAt)
