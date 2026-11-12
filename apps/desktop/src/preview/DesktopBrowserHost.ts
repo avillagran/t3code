@@ -247,6 +247,8 @@ export class DesktopBrowserHost extends Context.Service<
       readonly size: { readonly width: number; readonly height: number } | null;
     }>;
     readonly agentTurnActive: (threadId: string) => boolean;
+    /** True while a thread with a running agent turn has a tab attached. */
+    readonly agentUsingTab: () => boolean;
     /** Threads whose agent turn started or ended. */
     readonly agentTurnChanges: Stream.Stream<string>;
   }
@@ -1084,6 +1086,7 @@ export const make = Effect.gen(function* () {
     painting: Stream.fromPubSub(painting),
     viewerSizes: Stream.fromPubSub(viewerSizes),
     agentTurnActive: (threadId) => agentTurns.has(threadId),
+    agentUsingTab: () => [...tabs.values()].some((tab) => agentTurns.has(tab.key.threadId)),
     agentTurnChanges: Stream.fromPubSub(agentTurnChanges),
     // Subscribes before announcing, so no attach falls between the two.
     events: Stream.unwrap(
