@@ -461,6 +461,13 @@ const SavedTelemetryTier = Schema.Unknown.pipe(
   Schema.withDecodingDefault(Effect.succeed(DEFAULT_TELEMETRY_TIER)),
 );
 
+// A copy of the task board's arrangement for tools outside the app, which cannot read the
+// browser storage that owns it.
+export const TaskBoardLayoutMirror = Schema.Struct({
+  columns: Schema.Array(Schema.Array(Schema.String)),
+  collapsed: Schema.Array(Schema.String),
+});
+
 export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
@@ -710,6 +717,9 @@ export const ClientSettingsSchema = Schema.Struct({
   telemetryTier: SavedTelemetryTier,
   /** When the user made the choice, so a newer choice on a host is not lowered by an older one. */
   telemetryTierUpdatedAt: Schema.optionalKey(IsoDateTime),
+  taskBoardLayout: Schema.NullOr(TaskBoardLayoutMirror).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
 });
 export type ClientSettings = typeof ClientSettingsSchema.Type;
 
