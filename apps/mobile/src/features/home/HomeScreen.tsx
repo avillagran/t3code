@@ -1,4 +1,5 @@
 import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thread-groups";
+import { TaskBoardEntry } from "../board/TaskBoardEntry";
 import { useGT, useMessages } from "gt-react-native";
 
 import { useContentTopInset } from "../../components/ui/useBarInset";
@@ -1048,6 +1049,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const listHeader = (
     <>
       {topSpacer}
+      {hasSearchQuery ? null : <TaskBoardEntry />}
       {Platform.OS === "ios" && workspace ? (
         <ThreadListFilters
           gutter={sidebarSurface ? 8 : 0}
@@ -1145,6 +1147,7 @@ export function HomeScreen(props: HomeScreenProps) {
               style={{ paddingBottom: insets.bottom }}
             >
               {listEmpty}
+              {hasSearchQuery ? null : <TaskBoardEntry />}
             </View>
             {recentSearchesOverlay}
           </View>
