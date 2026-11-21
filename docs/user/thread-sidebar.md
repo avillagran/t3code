@@ -47,6 +47,11 @@ Threads that need an answer, an approval, or a plan review move into **Input**, 
 
 On web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
 
+### Task Board on mobile
+
+Open **Task Board** from the thread list on iOS or Android. Swipe the row of status tabs to find
+the group you want, then tap a thread to open the conversation.
+
 ### Thread groups (beta)
 
 Enable **Settings → Labs → Thread groups** for each machine. The setting belongs to the machine, so web, desktop, and mobile all follow it. A group keeps threads with a shared goal together in the sidebar. Its threads can be in different projects and on different machines.
