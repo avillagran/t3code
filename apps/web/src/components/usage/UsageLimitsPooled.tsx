@@ -917,8 +917,8 @@ export function UsageLimitsPooled({
 function UsageStripToggle() {
   const enabled = useClientSettings((s) => s.chatUsageStripEnabled);
   return (
-    <label className="-mb-6 flex items-center justify-end gap-2 text-xs text-muted-foreground">
-      Show usage above chat
+    <label className="-mb-4 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+      <T>Show usage above chat</T>
       <Switch
         size="sm"
         checked={enabled}
