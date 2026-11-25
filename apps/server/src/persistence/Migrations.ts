@@ -675,6 +675,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
       const step = {
         current: index + 1,
         total: pending.length,
+        migration: `${id}_${name}`,
         ...(LONG_MIGRATION_IDS.has(id) || (index === 0 && prefetch) ? { long: true } : {}),
       };
       if (Option.isSome(progress)) {
