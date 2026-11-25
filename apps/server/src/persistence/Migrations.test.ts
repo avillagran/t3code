@@ -88,8 +88,14 @@ describe("runMigrations", () => {
         v2Migrations,
       );
       assert.deepStrictEqual(
-        steps.map((step) => step && { current: step.current, total: step.total }),
-        v2Migrations.map((_, index) => ({ current: index + 1, total: v2Migrations.length })),
+        steps.map(
+          (step) => step && { current: step.current, total: step.total, migration: step.migration },
+        ),
+        v2Migrations.map(([id, name], index) => ({
+          current: index + 1,
+          total: v2Migrations.length,
+          migration: `${id}_${name}`,
+        })),
       );
       assert.isTrue(steps.some((step) => step?.long));
       assert.deepStrictEqual(loggedSteps, steps);
