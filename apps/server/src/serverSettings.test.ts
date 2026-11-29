@@ -379,6 +379,40 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("reads a file with null in a non-nullable key and saves over it", () =>
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
+      yield* serverSettings.getSettings;
+      yield* fs.writeFileString(
+        config.settingsPath,
+        JSON.stringify({
+          responseStreamingMode: "turn",
+          defaultRuntimeMode: "full-access",
+          defaultModelSelection: null,
+          textGenerationModelSelection: null,
+        }),
+      );
+
+      const updated = yield* serverSettings.updateSettings({
+        observability: { otlpTracesUrl: "http://localhost:4318/v1/traces" },
+      });
+
+      assert.equal(updated.responseStreamingMode, "turn");
+      assert.equal(updated.defaultRuntimeMode, "full-access");
+      assert.equal(updated.defaultModelSelection, null);
+      assert.deepEqual(
+        updated.textGenerationModelSelection,
+        DEFAULT_SERVER_SETTINGS.textGenerationModelSelection,
+      );
+      assert.notInclude(
+        yield* fs.readFileString(config.settingsPath),
+        "textGenerationModelSelection",
+      );
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect.each(["codex"])(
     "falls back to enabled instance %s after disabling the selection",
     (fallbackId) =>
