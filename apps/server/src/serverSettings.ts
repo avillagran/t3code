@@ -857,6 +857,17 @@ const unreadableSettings = (
   telemetryTier: "off",
 });
 
+// Other tools write `null` for an unset key; drop those the schema rejects instead of the file.
+function withoutRejectedNulls(file: unknown): unknown {
+  if (!Predicate.isObject(file)) return file;
+  return Object.fromEntries(
+    Object.entries(file).filter(
+      ([key, value]) =>
+        value !== null || Exit.isSuccess(decodePersistedServerSettingsExit({ [key]: null })),
+    ),
+  );
+}
+
 /**
  * A settings file as the server reads it: its settings, or the defaults when the file or its
  * legacy fields are rejected, with the cause. Pure, so the CLI reads files as the server does.
@@ -869,11 +880,16 @@ function decodeSettingsFile(
   const sanitized = Exit.isFailure(parsed)
     ? parsed
     : Exit.succeed(skipInvalidProviderInstances(parsed.value));
-  const decoded = Exit.isFailure(sanitized)
-    ? sanitized
-    : decodePersistedServerSettingsExit(
-        managed.withDefaults(readInstanceBinaryPaths(readMcpServerSnippets(sanitized.value.file))),
-      );
+  const decodeFile = (file: unknown) =>
+    decodePersistedServerSettingsExit(
+      managed.withDefaults(readInstanceBinaryPaths(readMcpServerSnippets(file))),
+    );
+  const strict = Exit.isFailure(sanitized) ? sanitized : decodeFile(sanitized.value.file);
+  const repaired =
+    Exit.isFailure(strict) && Exit.isSuccess(sanitized)
+      ? decodeFile(withoutRejectedNulls(sanitized.value.file))
+      : strict;
+  const decoded = Exit.isSuccess(repaired) ? repaired : strict;
   const legacy = decodeLegacyProviderSettingsJsonExit(raw);
   const failure = Exit.isFailure(decoded)
     ? decoded.cause
