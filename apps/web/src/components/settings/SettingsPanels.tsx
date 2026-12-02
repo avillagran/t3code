@@ -1020,7 +1020,7 @@ export function GeneralSettingsPanel() {
           resetAction={
             settings.chatUsageStripEnabled !== DEFAULT_UNIFIED_SETTINGS.chatUsageStripEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset usage strip to default")}
+                ariaLabel={gt`Reset usage strip to default`}
                 onClick={() =>
                   updateSettings({
                     chatUsageStripEnabled: DEFAULT_UNIFIED_SETTINGS.chatUsageStripEnabled,
@@ -1035,7 +1035,7 @@ export function GeneralSettingsPanel() {
               onCheckedChange={(checked) =>
                 updateSettings({ chatUsageStripEnabled: Boolean(checked) })
               }
-              aria-label={gt("Usage strip")}
+              aria-label={gt`Usage strip`}
             />
           }
         />
