@@ -51,7 +51,7 @@ export function TaskBoardRouteScreen() {
 
   return (
     <View className="flex-1 bg-screen">
-      <AppBar title={gt("Task Board")} onBack={() => navigation.goBack()} />
+      <AppBar title={gt`Task Board`} onBack={() => navigation.goBack()} />
       <ScreenContent surface="screen">
         <View className="flex-1">
           <View>
@@ -72,10 +72,7 @@ export function TaskBoardRouteScreen() {
                   onPress={() => setSelected(panel.id)}
                 >
                   <Text className="font-medium text-foreground">
-                    {gt("{label} ({count})", {
-                      label: m(panel.label),
-                      count: grouped[panel.id].length,
-                    })}
+                    {gt`${{ label: m(panel.label) }} (${{ count: grouped[panel.id].length }})`}
                   </Text>
                 </Pressable>
               ))}
@@ -90,7 +87,7 @@ export function TaskBoardRouteScreen() {
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
             ListEmptyComponent={
               <Text className="py-8 text-center text-sm text-foreground-muted">
-                {gt("No threads in this group")}
+                {gt`No threads in this group`}
               </Text>
             }
             renderItem={({ item: thread }) => {
