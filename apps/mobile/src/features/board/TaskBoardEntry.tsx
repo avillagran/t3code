@@ -12,7 +12,7 @@ export function TaskBoardEntry() {
       <Button
         tone="secondary"
         size="compact"
-        label={gt("Task Board")}
+        label={gt`Task Board`}
         onPress={() => navigation.navigate("TaskBoard")}
       />
     </View>
