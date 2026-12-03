@@ -23436,5 +23436,12 @@
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
-  "eaf3beb8101eccd9": "Ninguna opción seleccionada"
+  "eaf3beb8101eccd9": "Ninguna opción seleccionada",
+  "d33317facb7fbac4": "Abrir el uso de proveedores",
+  "9a551d4b22d0c951": "Restablecer la barra de uso al valor predeterminado",
+  "51b788f9a90688a2": "Barra de uso",
+  "9fecafe5b4dbb4aa": "Muestra una fila delgada con las barras de uso de los proveedores sobre el chat. Haz clic en ella para abrir la página de uso.",
+  "cd04406ef3dbe398": "proveedor uso límites cuota barras 5h semanal reinicio cabecera chat usage strip",
+  "e92fcc12d7ed3ba5": "Mostrar uso sobre el chat",
+  "8d970f1d8d08cb10": ["Mostrar ", ["_gt_1"], " sobre el chat"]
 }

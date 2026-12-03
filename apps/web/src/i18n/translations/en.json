@@ -23136,5 +23136,12 @@
   "f706aecb14cff5d5": ["Input: ", ["tokens"], ", ", ["cached"], " cached"],
   "4dfea773d58f15a8": ["Input: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Output: ", ["tokens"]],
-  "eaf3beb8101eccd9": "None selected"
+  "eaf3beb8101eccd9": "None selected",
+  "d33317facb7fbac4": "Open provider usage",
+  "9a551d4b22d0c951": "Reset usage strip to default",
+  "51b788f9a90688a2": "Usage strip",
+  "9fecafe5b4dbb4aa": "Show a thin row of provider usage bars above the chat. Click it to open the usage page.",
+  "cd04406ef3dbe398": "provider usage limits quota bars 5h weekly reset header chat",
+  "e92fcc12d7ed3ba5": "Show usage above chat",
+  "8d970f1d8d08cb10": ["Show ", ["_gt_1"], " above chat"]
 }

@@ -568,7 +568,8 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.sidebarWorkingShelfEnabled !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled
       ? [gt`Working section`]
       : []),
-    ...(settings.chatUsageStripEnabled !== DEFAULT_UNIFIED_SETTINGS.chatUsageStripEnabled
+    ...(settings.chatUsageStripEnabled !== DEFAULT_UNIFIED_SETTINGS.chatUsageStripEnabled ||
+    settings.chatUsageStripHidden.length > 0
       ? ["Usage strip"]
       : []),
     ...(settings.sidebarAutoSettleAfterDays !== DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays
@@ -773,6 +774,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
       sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
       chatUsageStripEnabled: DEFAULT_UNIFIED_SETTINGS.chatUsageStripEnabled,
+      chatUsageStripHidden: DEFAULT_UNIFIED_SETTINGS.chatUsageStripHidden,
       sidebarAutoSettleAfterDays: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays,
       sidebarAutoSettleKeepPullRequests: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleKeepPullRequests,
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,

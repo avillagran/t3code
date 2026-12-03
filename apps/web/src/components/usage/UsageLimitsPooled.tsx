@@ -29,13 +29,19 @@ import {
 } from "react";
 
 import { ensureLocalApi } from "../../localApi";
-import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
+import {
+  persistClientSettingsPatch,
+  useClientSettings,
+  usePrimarySettings,
+} from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { providerClients } from "../settings/providerDriverMeta";
 import { RedactedSensitiveText } from "../settings/RedactedSensitiveText";
 import { Button } from "../ui/button";
+import { Switch } from "../ui/switch";
+import { usageStripKey } from "../chat/chatUsageStrip.logic";
 import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -638,13 +644,44 @@ function PoolBar({
   );
 }
 
+function StripBarSwitch({
+  stripKey,
+  label,
+}: {
+  readonly stripKey: string;
+  readonly label: string;
+}) {
+  const gt = useGT();
+  const stripEnabled = useClientSettings((s) => s.chatUsageStripEnabled);
+  const hidden = useClientSettings((s) => s.chatUsageStripHidden);
+  return (
+    <Switch
+      size="sm"
+      checked={stripEnabled && !hidden.includes(stripKey)}
+      disabled={!stripEnabled}
+      onCheckedChange={(checked) =>
+        void persistClientSettingsPatch({
+          chatUsageStripHidden: checked
+            ? hidden.filter((key) => key !== stripKey)
+            : [...hidden, stripKey],
+        })
+      }
+      aria-label={gt`Show ${label} above chat`}
+    />
+  );
+}
+
 function PoolWindowCard({
   pool,
   color,
   now,
   label,
   description,
+  stripKey,
+  stripLabel,
 }: {
+  readonly stripKey: string;
+  readonly stripLabel: string;
   readonly pool: LimitPoolWindow;
   readonly color: string;
   readonly now: number;
@@ -657,9 +694,14 @@ function PoolWindowCard({
   return (
     <div className="grid items-center gap-x-6 gap-y-3 rounded-lg border border-border/60 p-4 md:grid-cols-[11rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-1">
-        {label !== null ? (
-          <span className="text-sm font-medium text-foreground">{label ?? pool.label}</span>
-        ) : null}
+        <span className="flex items-start justify-between gap-2">
+          {label !== null ? (
+            <span className="text-sm font-medium text-foreground">{label ?? pool.label}</span>
+          ) : (
+            <span />
+          )}
+          <StripBarSwitch stripKey={stripKey} label={stripLabel} />
+        </span>
         <span className="flex items-baseline gap-2">
           <span className="text-3xl font-semibold text-foreground tabular-nums">
             {usageLimitDisplayPercent(pool.remainingPercent, showUsed)}%
@@ -788,6 +830,8 @@ function PoolSection({
         return (
           <PoolWindowCard
             key={`${window.kind}:${window.id}`}
+            stripKey={usageStripKey(pool.driver, window.id)}
+            stripLabel={`${label} ${details?.label ?? window.label}`}
             pool={window}
             color={color}
             now={now}

@@ -23277,5 +23277,12 @@
   "f706aecb14cff5d5": ["Indata: ", ["tokens"], ", ", ["cached"], " cachade"],
   "4dfea773d58f15a8": ["Indata: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Utdata: ", ["tokens"]],
-  "eaf3beb8101eccd9": "Inget valt"
+  "eaf3beb8101eccd9": "Inget valt",
+  "d33317facb7fbac4": "Öppna leverantörsanvändning",
+  "9a551d4b22d0c951": "Återställ användningsfältet till standard",
+  "51b788f9a90688a2": "Användningsfält",
+  "9fecafe5b4dbb4aa": "Visar en tunn rad med leverantörernas användningsstaplar ovanför chatten. Klicka på den för att öppna användningssidan.",
+  "cd04406ef3dbe398": "leverantör användning gränser kvot staplar 5h vecka återställning sidhuvud chatt usage strip",
+  "e92fcc12d7ed3ba5": "Visa användning ovanför chatten",
+  "8d970f1d8d08cb10": ["Visa ", ["_gt_1"], " ovanför chatten"]
 }

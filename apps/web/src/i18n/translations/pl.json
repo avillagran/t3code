@@ -25084,5 +25084,12 @@
   "f706aecb14cff5d5": ["Wejście: ", ["tokens"], ", ", ["cached"], " z pamięci podręcznej"],
   "4dfea773d58f15a8": ["Wejście: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]],
-  "eaf3beb8101eccd9": "Nic nie wybrano"
+  "eaf3beb8101eccd9": "Nic nie wybrano",
+  "d33317facb7fbac4": "Otwórz użycie dostawców",
+  "9a551d4b22d0c951": "Przywróć domyślny pasek użycia",
+  "51b788f9a90688a2": "Pasek użycia",
+  "9fecafe5b4dbb4aa": "Pokazuje nad czatem cienki rząd pasków użycia dostawców. Kliknij go, aby otworzyć stronę użycia.",
+  "cd04406ef3dbe398": "dostawca użycie limity przydział paski 5h tygodniowy reset nagłówek czat usage strip",
+  "e92fcc12d7ed3ba5": "Pokaż użycie nad czatem",
+  "8d970f1d8d08cb10": ["Pokaż ", ["_gt_1"], " nad czatem"]
 }

@@ -23543,5 +23543,12 @@
   "f706aecb14cff5d5": ["Entrée : ", ["tokens"], ", ", ["cached"], " en cache"],
   "4dfea773d58f15a8": ["Entrée : ", ["tokens"]],
   "a9de1f058a7e1f55": ["Sortie : ", ["tokens"]],
-  "eaf3beb8101eccd9": "Aucune sélection"
+  "eaf3beb8101eccd9": "Aucune sélection",
+  "d33317facb7fbac4": "Ouvrir l’utilisation des fournisseurs",
+  "9a551d4b22d0c951": "Réinitialiser la barre d’utilisation",
+  "51b788f9a90688a2": "Barre d’utilisation",
+  "9fecafe5b4dbb4aa": "Affiche une fine rangée de barres d’utilisation des fournisseurs au-dessus du chat. Cliquez dessus pour ouvrir la page d’utilisation.",
+  "cd04406ef3dbe398": "fournisseur utilisation limites quota barres 5h hebdomadaire réinitialisation en-tête chat usage strip",
+  "e92fcc12d7ed3ba5": "Afficher l’utilisation au-dessus du chat",
+  "8d970f1d8d08cb10": ["Afficher ", ["_gt_1"], " au-dessus du chat"]
 }
