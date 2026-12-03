@@ -23774,5 +23774,12 @@
   "4b0d04596075e4c8": "Todos los repositorios usan la cuenta predeterminada. Añade una anulación para usar otro inicio de sesión en un propietario o repositorio.",
   "1c62629150f90c20": "Todos los repositorios de este propietario",
   "d474542c17ada902": "Añadir anulación",
-  "8077d6efcae6cf94": "Cargando issues"
+  "8077d6efcae6cf94": "Cargando issues",
+  "d33317facb7fbac4": "Abrir el uso de proveedores",
+  "9a551d4b22d0c951": "Restablecer la barra de uso al valor predeterminado",
+  "51b788f9a90688a2": "Barra de uso",
+  "9fecafe5b4dbb4aa": "Muestra una fila delgada con las barras de uso de los proveedores sobre el chat. Haz clic en ella para abrir la página de uso.",
+  "cd04406ef3dbe398": "proveedor uso límites cuota barras 5h semanal reinicio cabecera chat usage strip",
+  "e92fcc12d7ed3ba5": "Mostrar uso sobre el chat",
+  "8d970f1d8d08cb10": ["Mostrar ", ["_gt_1"], " sobre el chat"]
 }

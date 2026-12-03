@@ -13,12 +13,13 @@ import { collectUsageStripItems } from "./chatUsageStrip.logic";
 /** Always-visible provider usage bars. Takes no props, so chat stream renders skip it. */
 export const ChatUsageStrip = memo(function ChatUsageStrip() {
   const enabled = useClientSettings((s) => s.chatUsageStripEnabled);
+  const hidden = useClientSettings((s) => s.chatUsageStripHidden);
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
   const nowMinute = useNowMinute();
   const navigate = useNavigate();
   const gt = useGT();
   const items = enabled
-    ? collectUsageStripItems(presentations, Date.parse(`${nowMinute}:00Z`))
+    ? collectUsageStripItems(presentations, Date.parse(`${nowMinute}:00Z`), hidden)
     : [];
   if (items.length === 0) return null;
   return (

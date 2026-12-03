@@ -6,6 +6,28 @@ import { usageStripItems } from "./chatUsageStrip.logic";
 const NOW = Date.parse("2026-01-01T00:00:00Z");
 
 describe("usageStripItems", () => {
+  it("leaves out the bars hidden from the chat", () => {
+    const window = (id: string) => ({
+      id,
+      kind: "weekly",
+      label: id,
+      members: [],
+      columns: [],
+      remainingPercent: 50,
+      usedPercent: 50,
+      pace: null,
+      resets: [],
+    });
+    const pool = {
+      driver: "codex",
+      accounts: [],
+      windows: [window("five_hour"), window("seven_day")],
+    } as unknown as LimitPool;
+    expect(usageStripItems([pool], NOW, ["codex:five_hour"]).map((item) => item.key)).toEqual([
+      "codex:seven_day",
+    ]);
+  });
+
   it("uses the next future reset and flags windows ahead of pace", () => {
     const pool = {
       driver: "claudeAgent",

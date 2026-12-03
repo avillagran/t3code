@@ -23845,5 +23845,12 @@
   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
   "d474542c17ada902": "Überschreibung hinzufügen",
-  "8077d6efcae6cf94": "Issues werden geladen"
+  "8077d6efcae6cf94": "Issues werden geladen",
+  "d33317facb7fbac4": "Anbieternutzung öffnen",
+  "9a551d4b22d0c951": "Nutzungsleiste auf Standard zurücksetzen",
+  "51b788f9a90688a2": "Nutzungsleiste",
+  "9fecafe5b4dbb4aa": "Zeigt über dem Chat eine schmale Reihe mit Nutzungsbalken der Anbieter. Klicke darauf, um die Nutzungsseite zu öffnen.",
+  "cd04406ef3dbe398": "anbieter nutzung limits kontingent balken 5h wöchentlich zurücksetzen kopfzeile chat usage strip",
+  "e92fcc12d7ed3ba5": "Nutzung über dem Chat anzeigen",
+  "8d970f1d8d08cb10": [["_gt_1"], " über dem Chat anzeigen"]
 }
