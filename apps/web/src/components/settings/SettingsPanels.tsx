@@ -554,7 +554,8 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.boringSidebarMultilineRows !== DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows
       ? [gt`Two-line folder rows`]
       : []),
-    ...(settings.chatUsageStripEnabled !== DEFAULT_UNIFIED_SETTINGS.chatUsageStripEnabled
+    ...(settings.chatUsageStripEnabled !== DEFAULT_UNIFIED_SETTINGS.chatUsageStripEnabled ||
+    settings.chatUsageStripHidden.length > 0
       ? ["Usage strip"]
       : []),
     ...(settings.sidebarAutoSettleAfterDays !== DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays
@@ -776,6 +777,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       boringSidebarEnabled: DEFAULT_UNIFIED_SETTINGS.boringSidebarEnabled,
       boringSidebarMultilineRows: DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows,
       chatUsageStripEnabled: DEFAULT_UNIFIED_SETTINGS.chatUsageStripEnabled,
+      chatUsageStripHidden: DEFAULT_UNIFIED_SETTINGS.chatUsageStripHidden,
       sidebarAutoSettleAfterDays: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays,
       sidebarAutoSettleKeepPullRequests: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleKeepPullRequests,
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,

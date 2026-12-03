@@ -13129,5 +13129,12 @@
   "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Flyttad,", "other": ["Flyttade ", ["count"], ","] }]],
   "7c25781fb54f6d63": [["count", "plural", { "=1": "Borttagen,", "other": ["Borttagna ", ["count"], ","] }]],
   "40bd74cc95beb06e": "Det gick inte att ta bort tråden från kaptenen",
-  "5aabe752b834d77e": "Det gick inte att flytta tråden till kaptenen"
+  "5aabe752b834d77e": "Det gick inte att flytta tråden till kaptenen",
+  "d33317facb7fbac4": "Öppna leverantörsanvändning",
+  "9a551d4b22d0c951": "Återställ användningsfältet till standard",
+  "51b788f9a90688a2": "Användningsfält",
+  "9fecafe5b4dbb4aa": "Visar en tunn rad med leverantörernas användningsstaplar ovanför chatten. Klicka på den för att öppna användningssidan.",
+  "cd04406ef3dbe398": "leverantör användning gränser kvot staplar 5h vecka återställning sidhuvud chatt usage strip",
+  "e92fcc12d7ed3ba5": "Visa användning ovanför chatten",
+  "8d970f1d8d08cb10": ["Visa ", ["_gt_1"], " ovanför chatten"]
 }

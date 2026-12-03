@@ -20,19 +20,26 @@ export interface UsageStripItem {
   readonly expectedUsedPercent: number | null;
 }
 
+export function usageStripKey(driver: LimitPool["driver"], windowId: string): string {
+  return `${driver}:${windowId}`;
+}
+
 export function usageStripItems(
   pools: readonly LimitPool[],
   now: number,
+  hidden: readonly string[] = [],
 ): readonly UsageStripItem[] {
   return pools.flatMap((pool) =>
-    displayLimitWindows(pool).map((window) => {
+    displayLimitWindows(pool).flatMap((window) => {
+      const key = usageStripKey(pool.driver, window.id);
+      if (hidden.includes(key)) return [];
       const shares = window.members.flatMap((member) => {
         const share = elapsedShare(member.window, now);
         return share === null ? [] : [share];
       });
       const next = window.resets.find((reset) => reset.at > now);
       return {
-        key: `${pool.driver}:${window.id}`,
+        key,
         driver: pool.driver,
         windowLabel: window.label,
         usedPercent: window.usedPercent,
@@ -50,6 +57,7 @@ export function usageStripItems(
 export function collectUsageStripItems(
   presentations: LimitPresentations,
   now: number,
+  hidden: readonly string[] = [],
 ): readonly UsageStripItem[] {
-  return usageStripItems(collectLimitPools(collectLimitAccounts(presentations), now), now);
+  return usageStripItems(collectLimitPools(collectLimitAccounts(presentations), now), now, hidden);
 }

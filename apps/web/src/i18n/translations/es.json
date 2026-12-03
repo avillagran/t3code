@@ -13403,5 +13403,12 @@
   "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Movido,", "other": ["Movidos ", ["count"], ","] }]],
   "7c25781fb54f6d63": [["count", "plural", { "=1": "Quitado,", "other": ["Quitados ", ["count"], ","] }]],
   "40bd74cc95beb06e": "No se pudo quitar el hilo del capitán",
-  "5aabe752b834d77e": "No se pudo mover el hilo al capitán"
+  "5aabe752b834d77e": "No se pudo mover el hilo al capitán",
+  "d33317facb7fbac4": "Abrir el uso de proveedores",
+  "9a551d4b22d0c951": "Restablecer la barra de uso al valor predeterminado",
+  "51b788f9a90688a2": "Barra de uso",
+  "9fecafe5b4dbb4aa": "Muestra una fila delgada con las barras de uso de los proveedores sobre el chat. Haz clic en ella para abrir la página de uso.",
+  "cd04406ef3dbe398": "proveedor uso límites cuota barras 5h semanal reinicio cabecera chat usage strip",
+  "e92fcc12d7ed3ba5": "Mostrar uso sobre el chat",
+  "8d970f1d8d08cb10": ["Mostrar ", ["_gt_1"], " sobre el chat"]
 }

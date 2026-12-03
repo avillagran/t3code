@@ -13651,5 +13651,12 @@
   "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Übergeben,", "other": [["count"], " übergeben,"] }]],
   "7c25781fb54f6d63": [["count", "plural", { "=1": "Zurückgenommen,", "other": [["count"], " zurückgenommen,"] }]],
   "40bd74cc95beb06e": "Der Thread konnte nicht vom Captain zurückgenommen werden",
-  "5aabe752b834d77e": "Der Thread konnte nicht an den Captain übergeben werden"
+  "5aabe752b834d77e": "Der Thread konnte nicht an den Captain übergeben werden",
+  "d33317facb7fbac4": "Anbieternutzung öffnen",
+  "9a551d4b22d0c951": "Nutzungsleiste auf Standard zurücksetzen",
+  "51b788f9a90688a2": "Nutzungsleiste",
+  "9fecafe5b4dbb4aa": "Zeigt über dem Chat eine schmale Reihe mit Nutzungsbalken der Anbieter. Klicke darauf, um die Nutzungsseite zu öffnen.",
+  "cd04406ef3dbe398": "anbieter nutzung limits kontingent balken 5h wöchentlich zurücksetzen kopfzeile chat usage strip",
+  "e92fcc12d7ed3ba5": "Nutzung über dem Chat anzeigen",
+  "8d970f1d8d08cb10": [["_gt_1"], " über dem Chat anzeigen"]
 }
