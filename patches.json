@@ -8,6 +8,9 @@
       "name": "settings-null-repair"
     },
     {
+      "name": "lan-exposure-retry"
+    },
+    {
       "name": "perf-memory"
     },
     {
