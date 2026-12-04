@@ -511,17 +511,24 @@ export const make = Effect.gen(function* () {
   const configureFromSettings = Effect.fn("desktop.serverExposure.configureFromSettings")(
     function* ({ port }: { readonly port: number }) {
       yield* Effect.annotateCurrentSpan({ port });
-      const settings = yield* desktopSettings.get;
+      const settings = withinPolicy(yield* desktopSettings.get);
       const currentNetworkInterfaces = yield* readNetworkInterfaces;
-      const resolved = resolveRuntimeState({
-        requestedMode: withinPolicy(settings).serverExposureMode,
-        settings: withinPolicy(settings),
+      const override = Option.getOrUndefined(config.desktopLanHostOverride);
+      // Bind as requested even before DHCP hands out an address: the backend is never rebound
+      // later, while the advertised host follows the current interfaces.
+      const state = runtimeStateFromResolvedExposure({
+        requestedMode: settings.serverExposureMode,
+        settings,
+        exposure: resolveDesktopServerExposure({
+          mode: settings.serverExposureMode,
+          port,
+          networkInterfaces: currentNetworkInterfaces,
+          ...(override ? { advertisedHostOverride: override } : {}),
+        }),
         port,
-        networkInterfaces: currentNetworkInterfaces,
-        advertisedHostOverride: config.desktopLanHostOverride,
       });
-      yield* Ref.set(stateRef, resolved.state);
-      return toContractState(resolved.state);
+      yield* Ref.set(stateRef, state);
+      return toContractState(state);
     },
   );
 
