@@ -9,6 +9,7 @@ import {
   canSnooze,
   effectiveSnoozed,
   hasQueuedTurnStart,
+  hasUnseenRunFailure,
   pickSnoozePreset,
   QUEUED_TURN_START_GRACE_MS,
   resolveSnoozePresets,
@@ -349,6 +350,8 @@ export interface ThreadListLayout {
   readonly hiddenSettledCount: number;
   /** The settled rows the shelf may list, before its visible limit. */
   readonly listedSettledThreads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly inputCount: number;
+  readonly inputShelfHeaderIndex: number | null;
   readonly workingCount: number;
   readonly workingShelfHeaderIndex: number | null;
   readonly snoozedCount: number;
@@ -386,6 +389,14 @@ export interface ThreadListPendingListItem {
   readonly showTrailingDivider: boolean;
 }
 
+export interface ThreadListInputShelfListItem {
+  readonly type: "list-input-shelf";
+  readonly key: "list-input-shelf";
+  readonly count: number;
+  readonly expanded: boolean;
+  readonly disabled: boolean;
+}
+
 export interface ThreadListWorkingShelfListItem {
   readonly type: "list-working-shelf";
   readonly key: "list-working-shelf";
@@ -417,6 +428,7 @@ export type ThreadListRowItem =
   | ThreadListPendingListItem
   | ThreadListProjectFolderListItem
   | ThreadListProjectFolderMoreListItem
+  | ThreadListInputShelfListItem
   | ThreadListWorkingShelfListItem
   | ThreadListSnoozedShelfListItem
   | ThreadListSettledShelfListItem;
@@ -428,6 +440,7 @@ export function isThreadListRowItem(value: { readonly type: string }): value is 
     value.type === "list-pending" ||
     value.type === "list-project-folder" ||
     value.type === "list-project-folder-more" ||
+    value.type === "list-input-shelf" ||
     value.type === "list-working-shelf" ||
     value.type === "list-snoozed-shelf" ||
     value.type === "list-settled-shelf"
@@ -478,6 +491,13 @@ export function threadListRowsAreEqual(
     case "list-project-folder":
     case "list-project-folder-more":
       return projectFolderListItemsAreEqual(previous, item);
+    case "list-input-shelf":
+      return (
+        previous.type === "list-input-shelf" &&
+        previous.count === item.count &&
+        previous.expanded === item.expanded &&
+        previous.disabled === item.disabled
+      );
     case "list-working-shelf":
       return (
         previous.type === "list-working-shelf" &&
@@ -529,6 +549,9 @@ export function buildThreadListRowItems(input: {
   readonly items: ReadonlyArray<ThreadListItem>;
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
   readonly projectFolders?: ThreadListLayout["projectFolders"];
+  readonly inputCount?: number;
+  readonly inputShelfExpanded?: boolean;
+  readonly inputShelfHeaderIndex?: number | null;
   readonly workingCount?: number;
   readonly workingShelfExpanded?: boolean;
   readonly workingShelfHeaderIndex?: number | null;
@@ -612,7 +635,9 @@ export function buildThreadListRowItems(input: {
   const settledShelfHeaderIndex = input.settledShelfHeaderIndex ?? null;
   const snoozedEnd = settledShelfHeaderIndex ?? threadItems.length;
   const workingEnd = snoozedShelfHeaderIndex ?? snoozedEnd;
-  const activeEnd = workingShelfHeaderIndex ?? workingEnd;
+  const inputEnd = workingShelfHeaderIndex ?? workingEnd;
+  const inputShelfHeaderIndex = input.inputShelfHeaderIndex ?? null;
+  const activeEnd = inputShelfHeaderIndex ?? inputEnd;
   const shelfDisabled = input.shelfPreferencesLoading === true;
   const toGroupItem = (heading: ThreadListGroupHeading): ThreadListGroupListItem => ({
     type: "list-group",
@@ -639,6 +664,16 @@ export function buildThreadListRowItems(input: {
         ]
       : section(0, activeEnd, ["pinned", "active"])),
   ];
+  if (inputShelfHeaderIndex !== null && (input.inputCount ?? 0) > 0) {
+    result.push({
+      type: "list-input-shelf",
+      key: "list-input-shelf",
+      count: input.inputCount ?? 0,
+      expanded: input.inputShelfExpanded === true,
+      disabled: shelfDisabled,
+    });
+    result.push(...threadItems.slice(inputShelfHeaderIndex, inputEnd));
+  }
   if (workingShelfHeaderIndex !== null && workingCount > 0) {
     result.push({
       type: "list-working-shelf",
@@ -680,6 +715,65 @@ export function buildThreadListRowItems(input: {
   });
 }
 
+export type ThreadListShelfListItem =
+  | ThreadListInputShelfListItem
+  | ThreadListWorkingShelfListItem
+  | ThreadListSnoozedShelfListItem
+  | ThreadListSettledShelfListItem;
+
+export interface ThreadListDockedShelf {
+  readonly header: ThreadListShelfListItem;
+  readonly rows: ReadonlyArray<ThreadListRowItem>;
+}
+
+/**
+ * Splits built list items into the scrolling active list and the shelves docked below it.
+ * Settled stays at the end of the active list unless it is docked too.
+ */
+export function splitThreadListDockedShelves(
+  items: ReadonlyArray<ThreadListRowItem>,
+  options: { readonly dockSettled: boolean },
+): {
+  readonly active: ReadonlyArray<ThreadListRowItem>;
+  readonly shelves: ReadonlyArray<ThreadListDockedShelf>;
+} {
+  const active: ThreadListRowItem[] = [];
+  const shelves: ThreadListDockedShelf[] = [];
+  let rows = active;
+  for (const item of items) {
+    if (
+      item.type === "list-thread" ||
+      item.type === "list-pending" ||
+      item.type === "list-project-folder" ||
+      item.type === "list-project-folder-more"
+    ) {
+      rows.push(item);
+    } else if (item.type === "list-settled-shelf" && !options.dockSettled) {
+      active.push(item);
+      rows = active;
+    } else {
+      rows = [];
+      shelves.push({ header: item, rows });
+    }
+  }
+  return { active, shelves };
+}
+
+/** Matches the web sidebar's Input shelf: requests, approvals, and plans awaiting review. */
+export function threadListNeedsInput(thread: EnvironmentThreadShell): boolean {
+  const status = resolveThreadListStatus(thread);
+  if (status === "input" || status === "approval" || status === "request") return true;
+  const run = thread.latestRun;
+  return (
+    thread.interactionMode === "plan" &&
+    !hasUnseenRunFailure(thread) &&
+    thread.hasActionableProposedPlan &&
+    run !== null &&
+    !["preparing", "queued", "starting", "running", "waiting"].includes(run.status) &&
+    thread.runtime?.activeRunId !== run.runId
+  );
+}
+
 const sortSettledThreadsReusingLast = createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
 
 export function buildThreadListItems(input: {
@@ -698,6 +792,7 @@ export function buildThreadListItems(input: {
   readonly settledLimit?: number;
   readonly now: string;
   readonly workingShelfEnabled?: boolean;
+  readonly inputShelfExpanded?: boolean;
   readonly workingShelfExpanded?: boolean;
   readonly projectFolders?: ThreadListProjectFolders | null;
   readonly isWorking?: (thread: EnvironmentThreadShell) => boolean;
@@ -740,6 +835,7 @@ export function buildThreadListItems(input: {
     workingShelfEnabled,
     sortActiveBySend: projectFolders !== null,
     isWorking: input.isWorking,
+    needsInput: threadListNeedsInput,
     inboxReturnAt: input.inboxReturnAt,
     sortSettled: sortSettledThreadsReusingLast,
   });
@@ -788,6 +884,8 @@ export function buildThreadListItems(input: {
       })),
       hiddenSettledCount: 0,
       listedSettledThreads: [],
+      inputCount: 0,
+      inputShelfHeaderIndex: null,
       workingCount: 0,
       workingShelfHeaderIndex: null,
       snoozedCount: 0,
@@ -812,13 +910,16 @@ export function buildThreadListItems(input: {
         );
   const selectedThreadKey = input.selectedThreadKey ?? null;
   const shelves = deriveThreadListShelves({
+    inputThreads: partition.inputThreads,
+    inputShelfExpanded: input.inputShelfExpanded === true,
     workingThreads: partition.workingThreads,
     snoozedThreads: partition.snoozedThreads,
     settledThreads: partition.settledThreads,
     workingShelfExpanded: input.workingShelfExpanded === true,
     snoozedShelfExpanded: input.snoozedShelfExpanded === true,
     settledShelfExpanded: input.settledShelfExpanded !== false,
-    workingRouteThreadKey: selectedThreadKey,
+    // Collapsed Input and Working hide the open thread too, as on web.
+    workingRouteThreadKey: null,
     parkedRouteThreadKey: selectedThreadKey,
     settledLimit: input.settledLimit ?? Number.POSITIVE_INFINITY,
     isListedSettled: input.isListedSettled,
@@ -881,6 +982,17 @@ export function buildThreadListItems(input: {
   } else {
     push("active", orderedActive, { variant: "card", snoozed: false, pinned: false });
   }
+  const inputShelfHeaderIndex = partition.inputThreads.length > 0 ? items.length : null;
+  for (const thread of shelves.visibleInputThreads) {
+    items.push({
+      thread,
+      variant: "card",
+      snoozed: false,
+      pinned: false,
+      wokeAt: resolveThreadListWokeAt(thread, { now }),
+      isLast: false,
+    });
+  }
   const workingShelfHeaderIndex = shelves.workingCount > 0 ? items.length : null;
   push(
     "working",
@@ -911,6 +1023,8 @@ export function buildThreadListItems(input: {
     projectFolders: builtFolders?.folders ?? null,
     hiddenSettledCount: shelves.hiddenSettledCount,
     listedSettledThreads: shelves.listedSettledThreads,
+    inputCount: partition.inputThreads.length,
+    inputShelfHeaderIndex,
     workingCount: shelves.workingCount,
     workingShelfHeaderIndex,
     snoozedCount: shelves.snoozedCount,

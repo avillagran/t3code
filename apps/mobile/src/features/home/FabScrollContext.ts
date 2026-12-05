@@ -22,3 +22,10 @@ export function useSuppressAndroidHomeFab(suppressed: boolean) {
     return acquire();
   }, [suppressed, acquire]);
 }
+
+/** Reports the height of content docked at the bottom of the home list, so the FAB floats above it. */
+export const FabLiftContext = createContext<((height: number) => void) | undefined>(undefined);
+
+export function useFabLift() {
+  return useContext(FabLiftContext);
+}

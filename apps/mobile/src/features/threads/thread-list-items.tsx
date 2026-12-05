@@ -474,6 +474,12 @@ type ThreadListShelfHeaderProps = {
 const TRIAGE_MENU_ACTION_IDS = new Set(["select", "settle", "snooze", "unsettle", "unsnooze"]);
 
 const SHELF_COPY = {
+  input: {
+    label: msg({ context: "thread list section" })`Input`,
+    count: ({ count }: { count: number }) => msg`Input (${{ count }})`,
+    collapse: msg("Collapses the input threads."),
+    expand: msg("Expands the input threads."),
+  },
   working: {
     label: msg({ context: "thread list section" })`Working`,
     count: ({ count }: { count: number }) =>
@@ -531,7 +537,10 @@ function ThreadListShelfHeader(
         disabled: props.disabled,
         expanded: props.expanded,
       }}
-      className={cn("min-h-8 flex-row items-center gap-2", sidebarPane ? "px-3" : "px-5")}
+      className={cn(
+        "mt-1.5 min-h-8 flex-row items-center gap-2 rounded-lg bg-subtle",
+        sidebarPane ? "mx-1.5 px-1.5" : "mx-2 px-3",
+      )}
       disabled={props.disabled}
       onPress={props.onToggle}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
@@ -555,6 +564,12 @@ function ThreadListShelfHeader(
     </Pressable>
   );
 }
+
+export const ThreadListInputShelfHeader = memo(function ThreadListInputShelfHeader(
+  props: ThreadListShelfHeaderProps,
+) {
+  return <ThreadListShelfHeader {...props} kind="input" />;
+});
 
 export const ThreadListWorkingShelfHeader = memo(function ThreadListWorkingShelfHeader(
   props: ThreadListShelfHeaderProps,
@@ -1496,7 +1511,9 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         : null;
   const baseAccessibilityLabel = threadListRowAccessibilityLabel(
     {
-      title: thread.title,
+      title: [thread.title, props.project?.title, props.environmentLabel]
+        .filter(Boolean)
+        .join(", "),
       variant,
       woke: !pendingSync && showsWoke,
       statusLabel: pendingSync ? undefined : (statusLabel?.label ?? undefined),

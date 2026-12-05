@@ -49,8 +49,10 @@ import {
   resolveThreadListRowStatus,
   resolveThreadListStatus,
   resolveThreadListWokeAt,
+  splitThreadListDockedShelves,
   threadListRowsAreEqual,
   threadHasUnseenCompletion,
+  type ThreadListRowItem,
 } from "./threadList";
 
 const environmentId = EnvironmentId.make("environment-1");
@@ -1311,20 +1313,101 @@ describe("Working section beta", () => {
     ]);
   });
 
-  it("folds unpinned working threads into a collapsed shelf", () => {
-    const layout = build();
-    expect(ids(layout)).toEqual([
+  it("folds Input before Working, leaving an open thread hidden when its group collapses", () => {
+    const layout = build({ selectedThreadKey: `${threads[3]!.environmentId}:asks-approval` });
+    expect(ids(layout)).toEqual(["pinned-working", "finished-late", "finished-early"]);
+    expect(layout.inputCount).toBe(1);
+    expect(layout.workingCount).toBe(1);
+    expect(layout.inputShelfHeaderIndex).toBe(3);
+    expect(layout.workingShelfHeaderIndex).toBe(3);
+    const expanded = build({ inputShelfExpanded: true, workingShelfExpanded: true });
+    expect(ids(expanded)).toEqual([
       "pinned-working",
       "finished-late",
-      "asks-approval",
       "finished-early",
+      "asks-approval",
+      "working",
     ]);
-    expect(layout.workingCount).toBe(1);
-    expect(layout.workingShelfHeaderIndex).toBe(4);
+    expect(expanded.inputShelfHeaderIndex).toBe(3);
+    expect(expanded.workingShelfHeaderIndex).toBe(4);
 
     const off = build({ workingShelfEnabled: false });
     expect(ids(off)).toContain("working");
     expect(off.workingCount).toBe(0);
+    expect(off.inputCount).toBe(0);
+    expect(ids(off)).toContain("asks-approval");
+  });
+
+  it("places the shelf after queued tasks and before snoozed and settled threads", () => {
+    const layout = buildThreadListItems({
+      threads: [
+        makeThread({ id: ThreadId.make("active"), title: "active" }),
+        makeThread({ id: ThreadId.make("working"), title: "working", runtime: running }),
+        makeThread({
+          id: ThreadId.make("snoozed"),
+          title: "snoozed",
+          runtime: running,
+          snoozedUntil: "2026-06-03T09:00:00.000Z",
+          snoozedAt: "2026-06-01T12:00:00.000Z",
+        }),
+        makeThread({
+          id: ThreadId.make("settled"),
+          title: "settled",
+          settledOverride: "settled",
+          settledAt: NOW,
+        }),
+      ],
+      environmentId: null,
+      searchQuery: "",
+      now: NOW,
+      workingShelfEnabled: true,
+      workingShelfExpanded: true,
+      snoozedShelfExpanded: true,
+    });
+    const items = buildThreadListRowItems({
+      items: layout.items,
+      pendingTasks: [makePendingTask("queued")],
+      workingCount: layout.workingCount,
+      workingShelfExpanded: true,
+      workingShelfHeaderIndex: layout.workingShelfHeaderIndex,
+      snoozedCount: layout.snoozedCount,
+      snoozedShelfExpanded: true,
+      snoozedShelfHeaderIndex: layout.snoozedShelfHeaderIndex,
+      settledCount: layout.settledCount,
+      settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
+    });
+    const labels = (list: ReadonlyArray<ThreadListRowItem>) =>
+      list.map((item) =>
+        item.type === "list-thread"
+          ? item.item.thread.id
+          : item.type === "list-pending"
+            ? item.pendingTask.title
+            : item.type,
+      );
+    expect(labels(items)).toEqual([
+      "queued",
+      "active",
+      "list-working-shelf",
+      "working",
+      "list-snoozed-shelf",
+      "snoozed",
+      "list-settled-shelf",
+      "settled",
+    ]);
+
+    const scrolling = splitThreadListDockedShelves(items, { dockSettled: false });
+    expect(labels(scrolling.active)).toEqual(["queued", "active", "list-settled-shelf", "settled"]);
+    expect(scrolling.shelves.map((shelf) => [shelf.header.type, ...labels(shelf.rows)])).toEqual([
+      ["list-working-shelf", "working"],
+      ["list-snoozed-shelf", "snoozed"],
+    ]);
+    const docked = splitThreadListDockedShelves(items, { dockSettled: true });
+    expect(labels(docked.active)).toEqual(["queued", "active"]);
+    expect(docked.shelves.map((shelf) => [shelf.header.type, ...labels(shelf.rows)])).toEqual([
+      ["list-working-shelf", "working"],
+      ["list-snoozed-shelf", "snoozed"],
+      ["list-settled-shelf", "settled"],
+    ]);
   });
 });
 
