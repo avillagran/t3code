@@ -171,6 +171,16 @@ describe("resolveIdleCompaction", () => {
   });
 });
 
+describe("ClientSettings settled section position", () => {
+  it("keeps older clients at the end of the main list and round-trips either choice", () => {
+    expect(decodeClientSettings({}).sidebarSettledShelfFixed).toBe(false);
+    for (const fixed of [true, false]) {
+      const settings = decodeClientSettings({ sidebarSettledShelfFixed: fixed });
+      expect(encodeClientSettings(settings).sidebarSettledShelfFixed).toBe(fixed);
+    }
+  });
+});
+
 describe("ClientSettings quit confirmation", () => {
   it.each([
     [true, "hold"],

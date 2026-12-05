@@ -1,4 +1,10 @@
 {
+  "fa37b81a9fcb1930": "Input",
+  "c08a5c32c3d4a1f0": "Keep Settled at bottom",
+  "23435a616dfa69f7": "Reset settled section position to default",
+  "710241e1742b0ffa": "Keep Settled below Working and Snoozed instead of at the end of the main list.",
+  "708eea52bd0574c6": "sidebar settled section fixed working below end scroll list",
+  "17ad309511ce4b41": "Resize section",
   "58340a699c9ec941": "Side chat",
   "80b5e637e4e2b99b": "Comments must be anchored to a line within the diff.",
   "ee478f4526b4ca8f": "Thread",

@@ -1,4 +1,10 @@
 {
+  "fa37b81a9fcb1930": "Esperan respuesta",
+  "c08a5c32c3d4a1f0": "Mantener Resueltos abajo",
+  "23435a616dfa69f7": "Restablecer la posición de la sección Resueltos al valor predeterminado",
+  "710241e1742b0ffa": "Mantén Resueltos debajo de En curso y Pospuestos en lugar de al final de la lista principal.",
+  "708eea52bd0574c6": "barra lateral sección resueltos fija en curso debajo final desplazamiento lista settled",
+  "17ad309511ce4b41": "Redimensionar sección",
   "58340a699c9ec941": "Chat lateral",
   "80b5e637e4e2b99b": "Los comentarios deben estar vinculados a una línea dentro del diff.",
   "ee478f4526b4ca8f": "Hilo",

@@ -649,6 +649,77 @@ describe("sidebar settle sweep", () => {
   });
 });
 
+describe("sidebar status shelf collapse", () => {
+  it.each(["working", "input"] as const)(
+    "hides the open thread when its %s shelf is collapsed and restores it on expansion",
+    async (section) => {
+      // A synthetic sweep in an earlier test leaves the pointer sensor's click suppression armed.
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      using stack = new DisposableStack();
+      const previousSettings = getClientSettings();
+      stack.defer(() => __setClientSettingsForTests(previousSettings));
+      __setClientSettingsForTests({
+        ...DEFAULT_CLIENT_SETTINGS,
+        boringSidebarEnabled: false,
+        sidebarWorkingShelfEnabled: true,
+      });
+      const activeProject = project("collapse-project");
+      const thread = makeThreadFixture({
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+        id: ThreadId.make(`collapse-${section}`),
+        title: `Open ${section} thread`,
+        hasPendingUserInput: section === "input",
+        runtime: {
+          status: "running",
+          activeRunId: null,
+          providerInstanceId: ProviderInstanceId.make("codex"),
+          providerName: null,
+          lastError: null,
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
+      });
+      const routeThreadRef = { environmentId: thread.environmentId, threadId: thread.id };
+      vi.mocked(useProjects).mockReturnValue([activeProject]);
+      vi.mocked(useQuietThreadShells).mockReturnValue([thread]);
+      vi.mocked(useNowMinute).mockReturnValue("2026-01-01T00:00");
+      vi.mocked(useThreadRouteTarget).mockReturnValue({
+        kind: "server",
+        threadRef: routeThreadRef,
+      });
+      vi.mocked(useHandleNewThread).mockReturnValue({
+        activeDraftThread: null,
+        activeThread: null,
+        defaultProjectRef: {
+          environmentId: activeProject.environmentId,
+          projectId: activeProject.id,
+        },
+        defaultProjectFallbackReady: true,
+        handleNewThread: vi.fn().mockResolvedValue(null),
+        routeDraftId: null,
+        routeThreadRef,
+      });
+      await using screen = await render(
+        <SidebarProvider>
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </SidebarProvider>,
+      );
+      const toggle = screen.getByTestId(`sidebar-${section}-shelf-toggle`);
+      toggle.element().focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+      const row = screen.getByText(thread.title, { exact: true });
+      await expect.element(row).toBeInTheDocument();
+      await userEvent.keyboard("{ArrowLeft}");
+      await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect.element(row).not.toBeInTheDocument();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.element(row).toBeInTheDocument();
+      await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    },
+  );
+});
+
 describe("sidebar thread click", () => {
   // regression: #40715 macOS counts quick clicks on different rows, so the next row got detail 2 and was ignored
   it("opens another thread when the click arrives with a double-click count", async () => {
