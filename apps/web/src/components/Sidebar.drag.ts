@@ -26,7 +26,8 @@ type Row = Exclude<SidebarListItem, { kind: "marker" }>;
 type Layout = Parameters<SortingStrategy>[0];
 const isShelfHeader = (item: SidebarListItem | undefined) =>
   item?.kind === "marker" &&
-  (item.marker === "working-header" ||
+  (item.marker === "input-header" ||
+    item.marker === "working-header" ||
     item.marker === "snoozed-header" ||
     item.marker === "settled-header");
 
@@ -102,11 +103,33 @@ export function restrictCarriedRowsToScrollContent(
   return transform.y > maximumY ? { ...transform, y: maximumY } : transform;
 }
 
+// Docked shelves scroll on their own, so rows clipped by their viewport must not win a drop.
+function visibleInViewport(args: Parameters<CollisionDetection>[0]) {
+  const viewports = new Map<Element, DOMRect>();
+  const pointer = args.pointerCoordinates;
+  return args.droppableContainers.filter((container) => {
+    const viewport = container.node.current?.closest('[data-slot="scroll-area-viewport"]');
+    const rect = args.droppableRects.get(container.id);
+    if (!viewport || !rect) return true;
+    let bounds = viewports.get(viewport);
+    if (!bounds) {
+      bounds = viewport.getBoundingClientRect();
+      viewports.set(viewport, bounds);
+    }
+    return (
+      rect.bottom > bounds.top &&
+      rect.top < bounds.bottom &&
+      (!pointer || (pointer.y >= bounds.top && pointer.y <= bounds.bottom))
+    );
+  });
+}
+
 export function createSidebarCollisionDetection(
   isValidTarget: (id: string) => boolean,
   options: {
     items?: readonly SidebarListItem[];
     activationY?: number | null;
+    independentShelves?: boolean;
   } = {},
 ): CollisionDetection {
   const validity = new Map<string, boolean>();
@@ -170,7 +193,9 @@ export function createSidebarCollisionDetection(
         }
       }
     }
-    nearest ??= closestCenter(args)[0]?.id;
+    nearest ??= closestCenter(
+      options.independentShelves ? { ...args, droppableContainers: visibleInViewport(args) } : args,
+    )[0]?.id;
     if (nearest === undefined) return [];
     if (nearest === active.id) return [{ id: nearest }];
     return [{ id: valid(String(nearest)) ? nearest : active.id }];
@@ -182,6 +207,8 @@ export function createSidebarSortingStrategy(input: {
   enabled?: boolean;
   settledOrder: readonly string[];
   settledExpanded: boolean;
+  independentShelves?: boolean;
+  settledInMainList?: boolean;
   settledVisibleCount?: number;
   routeThreadKey?: string | null;
   snoozedThreadCount?: number;
@@ -190,6 +217,7 @@ export function createSidebarSortingStrategy(input: {
 }): SortingStrategy {
   if (input.enabled === false) return () => stationary;
   const { items } = input;
+  const settledInMainList = input.independentShelves && input.settledInMainList !== false;
   const indices = new Map(items.map((item, index) => [sidebarListItemId(item), index]));
   let previous: Pick<Layout, "rects" | "activeIndex" | "overIndex"> | undefined;
   let transforms: ReturnType<SortingStrategy>[] = [];
@@ -211,6 +239,7 @@ export function createSidebarSortingStrategy(input: {
     const groups: Record<SidebarSection, Row[]> = {
       pinned: [],
       active: [],
+      input: [],
       working: [],
       snoozed: [],
       settled: [],
@@ -229,7 +258,12 @@ export function createSidebarSortingStrategy(input: {
       if (item.kind === "thread" && item.hidden) continue;
       // Rows under a group heading have their own height.
       if (item.kind === "thread" && item.group === undefined) {
-        if (item.section === "pinned" || item.section === "active" || item.section === "working")
+        if (
+          item.section === "pinned" ||
+          item.section === "active" ||
+          item.section === "input" ||
+          item.section === "working"
+        )
           cardHeight ??= rects[index]?.height;
         else slimHeight ??= rects[index]?.height;
       }
@@ -296,6 +330,14 @@ export function createSidebarSortingStrategy(input: {
     projected.push(...groups.pinned);
     marker("pinned-divider");
     section("active");
+    if (settledInMainList) {
+      marker("settled-header");
+      section("settled");
+    }
+    if (items.some((item) => item.kind === "marker" && item.marker === "input-header")) {
+      marker("input-header");
+      projected.push(...groups.input);
+    }
     if (items.some((item) => item.kind === "marker" && item.marker === "working-header")) {
       marker("working-header");
       projected.push(...groups.working);
@@ -308,15 +350,20 @@ export function createSidebarSortingStrategy(input: {
       marker("snoozed-header");
       projected.push(...groups.snoozed);
     }
-    marker("settled-header");
-    section("settled");
+    if (!settledInMainList) {
+      marker("settled-header");
+      section("settled");
+    }
     const heights = projected.map((item) => {
       const index = indices.get(sidebarListItemId(item));
       const rect = index === undefined ? undefined : rects[index];
       const fallback =
         item.kind === "thread" &&
         item.group === undefined &&
-        (item.section === "pinned" || item.section === "active" || item.section === "working")
+        (item.section === "pinned" ||
+          item.section === "active" ||
+          item.section === "input" ||
+          item.section === "working")
           ? cardHeight
           : slimHeight;
       const moved =
@@ -352,6 +399,24 @@ export function createSidebarSortingStrategy(input: {
     const result = items.map(() => hidden);
     let top = rects[0].top;
     for (const [projectedIndex, item] of projected.entries()) {
+      if (
+        isShelfHeader(item) &&
+        input.independentShelves &&
+        item.kind === "marker" &&
+        (item.marker !== "settled-header" || !settledInMainList)
+      ) {
+        const headerIndex = indices.get(sidebarListItemId(item));
+        const header = headerIndex === undefined ? undefined : rects[headerIndex];
+        if (header) {
+          top = header.top;
+          if (headerIndex !== undefined) result[headerIndex] = stationary;
+          const firstRow = headerIndex === undefined ? undefined : items[headerIndex + 1];
+          const firstRect = headerIndex === undefined ? undefined : rects[headerIndex + 1];
+          top =
+            firstRow && !isShelfHeader(firstRow) && firstRect ? firstRect.top : header.bottom + 1;
+          continue;
+        }
+      }
       if (isShelfHeader(item)) {
         top += shelfSpace;
         shelfSpace = 0;

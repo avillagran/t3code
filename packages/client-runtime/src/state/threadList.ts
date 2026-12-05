@@ -28,7 +28,7 @@ import {
 export const THREAD_LIST_SETTLED_INITIAL_COUNT = 10;
 export const THREAD_LIST_SETTLED_PAGE_COUNT = 25;
 
-export type ThreadListSection = "pinned" | "active" | "working" | "snoozed" | "settled";
+export type ThreadListSection = "pinned" | "active" | "input" | "working" | "snoozed" | "settled";
 
 export type VisibleThreadListThread = Pick<
   EnvironmentThreadShell,
@@ -120,11 +120,13 @@ export function resolveThreadListSection(input: {
   readonly snoozed: boolean;
   readonly settled: boolean;
   readonly pinned: boolean;
+  readonly needsInput?: boolean | undefined;
   readonly working?: boolean | undefined;
 }): ThreadListSection {
   if (input.snoozed) return "snoozed";
   if (input.settled) return "settled";
   if (input.pinned) return "pinned";
+  if (input.needsInput) return "input";
   if (input.working) return "working";
   return "active";
 }
@@ -176,6 +178,8 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
   /** Boring mode: sort active threads by user's latest message instead of order key. */
   readonly sortActiveBySend?: boolean | undefined;
   readonly isWorking?: ((thread: T) => boolean) | undefined;
+  /** With the Working shelf on, threads waiting on the user group in their own shelf. */
+  readonly needsInput?: ((thread: T) => boolean) | undefined;
   readonly inboxReturnAt?: ((thread: T) => number | undefined) | undefined;
   readonly sortSettled?: ((threads: readonly T[]) => readonly T[]) | undefined;
   readonly overrideThread?:
@@ -190,6 +194,7 @@ export interface ThreadListPartition<T> {
   readonly visibleThreads: readonly T[];
   readonly pinnedThreads: readonly T[];
   readonly activeThreads: readonly T[];
+  readonly inputThreads: readonly T[];
   readonly workingThreads: readonly T[];
   readonly snoozedThreads: readonly T[];
   readonly settledThreads: readonly T[];
@@ -210,6 +215,7 @@ export function partitionThreadList<T extends PartitionableThread>(
   const queuedThreadKeys = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
   const pinned: T[] = [];
   const active: T[] = [];
+  const needsInput: T[] = [];
   const working: T[] = [];
   const snoozed: T[] = [];
   const settled: T[] = [];
@@ -223,6 +229,7 @@ export function partitionThreadList<T extends PartitionableThread>(
         overridden.thread,
         pinned,
         active,
+        needsInput,
         working,
         snoozed,
         settled,
@@ -232,20 +239,16 @@ export function partitionThreadList<T extends PartitionableThread>(
     const isSnoozed = effectiveSnoozed(thread, { now: input.now });
     const isSettled = thread.settledOverride === "settled" && queuedThreadKeys?.has(key) !== true;
     const isPinned = thread.pinnedAt != null;
+    // A group stays in place while its members work or wait, so its threads never wait in a shelf.
+    const inbox = !isSnoozed && !isSettled && !isPinned && workingShelfEnabled && !thread.group;
     const section = resolveThreadListSection({
       snoozed: isSnoozed,
       settled: isSettled,
       pinned: isPinned,
-      // A group stays in place while its members work, so its threads never wait in Working.
-      working:
-        !isSnoozed &&
-        !isSettled &&
-        !isPinned &&
-        workingShelfEnabled &&
-        !thread.group &&
-        checkWorking(thread),
+      needsInput: inbox && input.needsInput?.(thread) === true,
+      working: inbox && checkWorking(thread),
     });
-    pushToSection(section, thread, pinned, active, working, snoozed, settled);
+    pushToSection(section, thread, pinned, active, needsInput, working, snoozed, settled);
   }
 
   placePinnedGroups(pinned, active);
@@ -259,6 +262,10 @@ export function partitionThreadList<T extends PartitionableThread>(
           : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
         true,
       );
+  const inputThreads = adjacentGroupMembers(
+    sortInboxThreadsByReturn(needsInput, input.inboxReturnAt),
+    true,
+  );
   const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
   const snoozedByWake = sortSnoozedThreads(snoozed);
   const snoozedThreads = adjacentGroupMembers(snoozedByWake, true);
@@ -272,12 +279,14 @@ export function partitionThreadList<T extends PartitionableThread>(
     visibleThreads,
     pinnedThreads,
     activeThreads,
+    inputThreads,
     workingThreads,
     snoozedThreads,
     settledThreads,
     searchableThreads: [
       ...pinnedThreads,
       ...activeThreads,
+      ...inputThreads,
       ...workingThreads,
       ...snoozedThreads,
       ...settledThreads,
@@ -291,6 +300,7 @@ function pushToSection<T>(
   thread: T,
   pinned: T[],
   active: T[],
+  needsInput: T[],
   working: T[],
   snoozed: T[],
   settled: T[],
@@ -301,6 +311,9 @@ function pushToSection<T>(
       break;
     case "active":
       active.push(thread);
+      break;
+    case "input":
+      needsInput.push(thread);
       break;
     case "working":
       working.push(thread);
@@ -328,9 +341,11 @@ function routeThreadOnly<T extends Pick<EnvironmentThreadShell, "environmentId" 
 export interface DeriveThreadListShelvesInput<
   T extends Pick<EnvironmentThreadShell, "environmentId" | "id">,
 > {
+  readonly inputThreads?: readonly T[] | undefined;
   readonly workingThreads: readonly T[];
   readonly snoozedThreads: readonly T[];
   readonly settledThreads: readonly T[];
+  readonly inputShelfExpanded?: boolean | undefined;
   readonly workingShelfExpanded: boolean;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
@@ -346,6 +361,7 @@ export interface DerivedThreadListShelves<T> {
   readonly visibleSettledThreads: readonly T[];
   readonly renderedSettledThreads: readonly T[];
   readonly visibleSnoozedThreads: readonly T[];
+  readonly visibleInputThreads: readonly T[];
   readonly visibleWorkingThreads: readonly T[];
   readonly workingCount: number;
   readonly snoozedCount: number;
@@ -391,6 +407,11 @@ export function deriveThreadListShelves<
   const visibleSnoozedThreads = input.snoozedShelfExpanded
     ? input.snoozedThreads
     : routeThreadOnly(input.snoozedThreads, input.parkedRouteThreadKey);
+  const inputThreads = input.inputThreads ?? EMPTY_THREADS;
+  const visibleInputThreads =
+    input.inputShelfExpanded === true
+      ? inputThreads
+      : routeThreadOnly(inputThreads, input.workingRouteThreadKey);
   const visibleWorkingThreads = input.workingShelfExpanded
     ? input.workingThreads
     : routeThreadOnly(input.workingThreads, input.workingRouteThreadKey);
@@ -400,6 +421,7 @@ export function deriveThreadListShelves<
     visibleSettledThreads,
     renderedSettledThreads,
     visibleSnoozedThreads,
+    visibleInputThreads,
     visibleWorkingThreads,
     workingCount: input.workingThreads.length,
     snoozedCount: input.snoozedThreads.length,
