@@ -1,5 +1,6 @@
 import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
+  type ThreadListDockedShelf as SharedThreadListDockedShelf,
   type ThreadListRowItem as SharedThreadListRowItem,
   type ThreadListVariant,
 } from "@t3tools/client-runtime/state/thread-list";
@@ -15,6 +16,7 @@ import type { MessageResolver } from "../../i18n/messages";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 
 export type ThreadListRowItem = SharedThreadListRowItem<PendingNewTask>;
+export type ThreadListDockedShelf = SharedThreadListDockedShelf<PendingNewTask>;
 
 export function isThreadListRowItem(value: { readonly type: string }): value is ThreadListRowItem {
   return (
@@ -23,6 +25,7 @@ export function isThreadListRowItem(value: { readonly type: string }): value is 
     value.type === "list-pending" ||
     value.type === "list-project-folder" ||
     value.type === "list-project-folder-more" ||
+    value.type === "list-input-shelf" ||
     value.type === "list-working-shelf" ||
     value.type === "list-snoozed-shelf" ||
     value.type === "list-settled-shelf"

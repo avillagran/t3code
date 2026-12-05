@@ -46,6 +46,14 @@ export function useThreadListShelfPreferences() {
       }),
     });
   };
+  const toggleInputShelf = () => {
+    if (!loaded) return;
+    void savePreferences({
+      transform: (current) => ({
+        threadListInputShelfExpanded: current.threadListInputShelfExpanded !== true,
+      }),
+    });
+  };
   const toggleWorkingShelf = () => {
     if (!loaded) return;
     void savePreferences({
@@ -80,7 +88,10 @@ export function useThreadListShelfPreferences() {
 
   return {
     loaded,
+    inputShelfExpanded: loaded && preferencesResult.value.threadListInputShelfExpanded === true,
+    toggleInputShelf,
     settledShelfExpanded,
+    settledShelfDocked: loaded && preferencesResult.value.threadListSettledShelfDocked === true,
     snoozedShelfExpanded,
     workingShelfEnabled,
     workingShelfExpanded,
