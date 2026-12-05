@@ -23142,6 +23142,5 @@
   "51b788f9a90688a2": "Usage strip",
   "9fecafe5b4dbb4aa": "Show a thin row of provider usage bars above the chat. Click it to open the usage page.",
   "cd04406ef3dbe398": "provider usage limits quota bars 5h weekly reset header chat",
-  "e92fcc12d7ed3ba5": "Show usage above chat",
   "8d970f1d8d08cb10": ["Show ", ["_gt_1"], " above chat"]
 }
