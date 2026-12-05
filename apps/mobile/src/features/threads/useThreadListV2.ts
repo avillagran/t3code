@@ -12,6 +12,7 @@ import {
   buildThreadListV2ListItems,
   getThreadListV2OrderedSection,
   resolveThreadListV2SnoozePresetsByEnvironment,
+  splitThreadListV2DockedShelves,
   threadListInboxReturns,
   threadListV2LayoutTime,
 } from "./threadListV2";
@@ -84,9 +85,12 @@ export function useThreadListV2(input: {
   readonly pendingOrder: LayoutInput["pendingOrder"];
   readonly shelfPreferencesLoaded: boolean;
   readonly workingShelfEnabled: boolean;
+  readonly inputShelfExpanded?: boolean;
   readonly workingShelfExpanded: boolean;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
+  /** Docks Settled below the other shelves instead of ending the active list with it. */
+  readonly settledShelfDocked: boolean;
   readonly selectedThreadKey: string | null;
 }) {
   // Rows hold resolved text, so two builds of an unchanged row compare equal; a language switch rebuilds them.
@@ -179,6 +183,7 @@ export function useThreadListV2(input: {
         settledLimit: input.settledLimit,
         now: layoutTime,
         workingShelfEnabled,
+        inputShelfExpanded: input.inputShelfExpanded,
         workingShelfExpanded: input.workingShelfExpanded,
         inboxReturnAt: inbox.returnedAt,
         isWorking: inbox.isWorking,
@@ -213,6 +218,7 @@ export function useThreadListV2(input: {
       input.settledLimit,
       layoutTime,
       workingShelfEnabled,
+      input.inputShelfExpanded,
       input.workingShelfExpanded,
       inbox.returnedAt,
       inbox.isWorking,
@@ -249,6 +255,9 @@ export function useThreadListV2(input: {
       buildThreadListV2ListItems({
         items: layout.items,
         pendingTasks,
+        inputCount: layout.inputCount,
+        inputShelfExpanded: input.inputShelfExpanded,
+        inputShelfHeaderIndex: layout.inputShelfHeaderIndex,
         workingCount: layout.workingCount,
         workingShelfExpanded: input.workingShelfExpanded,
         workingShelfHeaderIndex: layout.workingShelfHeaderIndex,
@@ -268,6 +277,7 @@ export function useThreadListV2(input: {
     [
       layout,
       pendingTasks,
+      input.inputShelfExpanded,
       input.workingShelfExpanded,
       input.snoozedShelfExpanded,
       input.settledShelfExpanded,
@@ -279,5 +289,16 @@ export function useThreadListV2(input: {
       messages,
     ],
   );
-  return { layout, items, contentOnlyThreadKeys, olderSettledShelf };
+  const docked = useMemo(
+    () => splitThreadListV2DockedShelves(items, { dockSettled: input.settledShelfDocked }),
+    [items, input.settledShelfDocked],
+  );
+  return {
+    layout,
+    items,
+    activeItems: docked.active,
+    dockedShelves: docked.shelves,
+    contentOnlyThreadKeys,
+    olderSettledShelf,
+  };
 }

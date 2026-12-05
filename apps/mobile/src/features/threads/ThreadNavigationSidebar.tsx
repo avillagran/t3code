@@ -18,7 +18,7 @@ import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { THREAD_LIST_ROW_LAYOUT } from "./threadListAnimations";
 import { useAtomValue } from "@effect/atom-react";
 import { use, useMemo, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { FLOATING_TABS } from "../layout/workspace/floating-workspace-tabs";
@@ -75,6 +75,7 @@ import {
   ThreadListV2SettledShelfHeader,
   ThreadListV2ShowMoreRow,
   ThreadListV2SnoozedShelfHeader,
+  ThreadListV2InputShelfHeader,
   ThreadListV2WorkingShelfHeader,
 } from "./thread-list-v2-items";
 import { useThreadRowProviderInstanceResolver } from "./thread-provider-instance";
@@ -94,6 +95,7 @@ import {
   useThreadListShelfAnchor,
   type ThreadListV2ShelfSpacerItem,
 } from "./thread-list-shelf-anchor";
+import { ThreadListV2DockedShelves } from "./ThreadListV2DockedShelves";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { useThreadSearchHistory } from "../home/useThreadSearchHistory";
@@ -286,11 +288,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const {
     loaded: shelfPreferencesLoaded,
     settledShelfExpanded,
+    settledShelfDocked,
     snoozedShelfExpanded,
     workingShelfEnabled,
     workingShelfExpanded,
     toggleSettledShelf,
     toggleSnoozedShelf,
+    inputShelfExpanded,
+    toggleInputShelf,
     toggleWorkingShelf,
   } = useThreadListV2ShelfPreferences();
   const now = useThreadListNow(threads);
@@ -315,6 +320,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const {
     layout: threadListV2Layout,
     items: threadListV2Items,
+    activeItems: activeThreadListV2Items,
+    dockedShelves,
     contentOnlyThreadKeys,
     olderSettledShelf,
   } = useThreadListV2({
@@ -338,30 +345,39 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     pendingOrder,
     shelfPreferencesLoaded,
     workingShelfEnabled,
+    inputShelfExpanded,
     workingShelfExpanded,
     snoozedShelfExpanded,
     settledShelfExpanded,
+    settledShelfDocked,
     selectedThreadKey,
   });
-  const baseListItems: readonly Exclude<SidebarListItem, ThreadListV2ShelfSpacerItem>[] =
+  const showMoreItem: Exclude<SidebarListItem, ThreadListV2ShelfSpacerItem> | null =
     settledShelfExpanded && threadListV2Layout.hiddenSettledCount > 0
-      ? [
-          ...threadListV2Items,
-          {
-            type: "v2-show-more",
-            key: "v2-show-more",
-            hiddenCount: threadListV2Layout.hiddenSettledCount,
-            ...(olderSettledShelf.loading
-              ? { state: "loading" as const }
-              : olderSettledShelf.failed
-                ? { state: "failed" as const }
-                : {}),
-          },
-        ]
-      : threadListV2Items;
+      ? {
+          type: "v2-show-more",
+          key: "v2-show-more",
+          hiddenCount: threadListV2Layout.hiddenSettledCount,
+          ...(olderSettledShelf.loading
+            ? { state: "loading" as const }
+            : olderSettledShelf.failed
+              ? { state: "failed" as const }
+              : {}),
+        }
+      : null;
+  const baseListItems: readonly Exclude<SidebarListItem, ThreadListV2ShelfSpacerItem>[] =
+    showMoreItem !== null && !settledShelfDocked
+      ? [...activeThreadListV2Items, showMoreItem]
+      : activeThreadListV2Items;
   const listItems: readonly SidebarListItem[] = insertThreadListShelfSpacer(baseListItems);
-  const iosListPaddingBottom = Math.max(noticeClearance, Math.max(insets.bottom, 16) + 16);
-  const androidListPaddingBottom = Math.max(
+  const hasDockedShelves = dockedShelves.length > 0;
+  const [listRegionHeight, setListRegionHeight] = useState<number | null>(null);
+  const { height: windowHeight } = useWindowDimensions();
+  const iosDockPaddingBottom = Math.max(noticeClearance, Math.max(insets.bottom, 16));
+  const iosListPaddingBottom = hasDockedShelves
+    ? 16
+    : Math.max(noticeClearance, Math.max(insets.bottom, 16) + 16);
+  const androidDockPaddingBottom = Math.max(
     // The list ends this inset above the bottom the notice measures from.
     noticeClearance - insets.bottom,
     floatingTabsEnabled
@@ -369,6 +385,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           insets.bottom + FLOATING_TABS.bottom + FLOATING_TABS.edge + fabSize) - insets.bottom
       : 16,
   );
+  const androidListPaddingBottom = hasDockedShelves ? 16 : androidDockPaddingBottom;
   const shelfAnchor = useThreadListShelfAnchor({
     listRef,
     listMounted: Platform.OS === "ios" || listItems.length > 0,
@@ -577,6 +594,16 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           />
         );
       }
+      case "v2-input-shelf":
+        return (
+          <ThreadListV2InputShelfHeader
+            count={item.count}
+            disabled={item.disabled}
+            expanded={item.expanded}
+            onToggle={toggleInputShelf}
+            pane="sidebar"
+          />
+        );
       case "v2-working-shelf":
         return (
           <ThreadListV2WorkingShelfHeader
@@ -618,6 +645,19 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         );
     }
   };
+  const renderDockedItem = (item: ThreadListV2ListItem) => renderListItem({ item });
+  const dockedShelvesView = (bottomClearance: number) => (
+    <ThreadListV2DockedShelves
+      shelves={dockedShelves}
+      renderItem={renderDockedItem}
+      settledFooter={
+        showMoreItem !== null && settledShelfDocked ? renderListItem({ item: showMoreItem }) : null
+      }
+      regionHeight={listRegionHeight ?? windowHeight}
+      pane="sidebar"
+      style={{ paddingHorizontal: Platform.OS === "ios" ? 8 : 0, paddingBottom: bottomClearance }}
+    />
+  );
   const header = (
     <WorkspaceListHeader
       accessibilityLabel={gt`${{ appName: "T3 Code" }}, Threads`}
@@ -695,7 +735,10 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     return (
       <>
         {header}
-        <View className="flex-1">
+        <View
+          className="flex-1"
+          onLayout={(event) => setListRegionHeight(event.nativeEvent.layout.height)}
+        >
           <SwipeableScrollGateProvider enabled={swipeEnabled}>
             <GestureDetector gesture={sidebarScrollGesture}>
               <AnimatedLegendList
@@ -731,9 +774,10 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
-                ListEmptyComponent={listEmpty}
+                ListEmptyComponent={hasDockedShelves ? null : listEmpty}
               />
             </GestureDetector>
+            {dockedShelvesView(iosDockPaddingBottom)}
           </SwipeableScrollGateProvider>
           <ThreadUndoNotice
             visible={props.visible}
@@ -758,8 +802,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           borderTopRightRadius: 28,
           overflow: "hidden",
         }}
+        onLayout={(event) => setListRegionHeight(event.nativeEvent.layout.height)}
       >
-        {listItems.length === 0 ? (
+        {listItems.length === 0 && !hasDockedShelves ? (
           <View className="flex-1 items-center justify-center">{listEmpty}</View>
         ) : (
           <SwipeableScrollGateProvider enabled={swipeEnabled}>
@@ -791,9 +836,10 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
-                ListEmptyComponent={listEmpty}
+                ListEmptyComponent={hasDockedShelves ? null : listEmpty}
               />
             </GestureDetector>
+            {dockedShelvesView(androidDockPaddingBottom)}
           </SwipeableScrollGateProvider>
         )}
       </View>
