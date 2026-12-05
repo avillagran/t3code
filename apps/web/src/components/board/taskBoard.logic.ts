@@ -5,10 +5,13 @@ import {
   hasUnseenRunFailure,
   type ThreadSnoozeShell,
 } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  resolveThreadListRowStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 
 import { isListedThreadLineage } from "@t3tools/contracts";
 import type { SidebarThreadSummary } from "../../types";
-import { resolveSidebarRowStatus, type SidebarThreadStatus } from "../Sidebar.logic";
 
 export type BoardPanelId =
   | "attention"
@@ -50,7 +53,7 @@ export type BoardThread = Pick<
 > &
   ThreadSnoozeShell;
 
-const PANEL_BY_STATUS: Record<SidebarThreadStatus, BoardPanelId> = {
+const PANEL_BY_STATUS: Record<ThreadListStatus, BoardPanelId> = {
   // Connection states only replace an active run's status, so the thread is still working.
   connecting: "working",
   reconnecting: "working",
@@ -69,7 +72,7 @@ const PANEL_BY_STATUS: Record<SidebarThreadStatus, BoardPanelId> = {
 function resolveBoardPanel(thread: BoardThread, now: string): BoardPanelId {
   if (thread.settledOverride === "settled") return "settled";
   if (effectiveSnoozed(thread, { now })) return "snoozed";
-  const status = resolveSidebarRowStatus(thread);
+  const status = resolveThreadListRowStatus(thread);
   // The card's label reads an unopened failed run as Failed after its runtime is gone.
   if (status === "ready" && hasUnseenRunFailure(thread)) return "failed";
   return PANEL_BY_STATUS[status];
