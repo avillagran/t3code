@@ -12,7 +12,12 @@ import {
   type AndroidHomeFabLayout as SharedAndroidHomeFabLayout,
 } from "./AndroidHomeFab.shared";
 import { useWorkspaceState } from "../../state/workspace";
-import { FabScrollContext, FabSuppressionContext, FabTopContext } from "./FabScrollContext";
+import {
+  FabLiftContext,
+  FabScrollContext,
+  FabSuppressionContext,
+  FabTopContext,
+} from "./FabScrollContext";
 import { updateFabScroll } from "./fab-scroll";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import {
@@ -40,6 +45,7 @@ export function AndroidHomeFabLayout(props: ComponentProps<typeof SharedAndroidH
   const [layoutWidth, setLayoutWidth] = useState<number | null>(null);
   const { state } = useWorkspaceState();
   const [expanded, setExpanded] = useState(true);
+  const [lift, setLift] = useState(0);
   const { scale, fabSize } = useAndroidControlSizing();
   const enabledTabs = useEnabledNavigationTabs();
   const floatingWidth = props.paneWidth ?? layoutWidth;
@@ -82,7 +88,7 @@ export function AndroidHomeFabLayout(props: ComponentProps<typeof SharedAndroidH
     (!props.sidebar || floatingTabsEnabled) &&
     state.hasConnections;
   const showFab = fabActive && !keyboardVisible && floatingWidth !== null;
-  const fabPosition = androidHomeFabPosition(insets.bottom, props.sidebar);
+  const fabPosition = androidHomeFabPosition(insets.bottom + lift, props.sidebar);
   const bottomClearance = floatingTabsEnabled
     ? insets.bottom + FLOATING_TABS.bottom + FLOATING_TABS.edge + size
     : Math.max(workspace?.bottomClearance ?? 0, fabPosition.bottom + size + 16);
@@ -106,13 +112,17 @@ export function AndroidHomeFabLayout(props: ComponentProps<typeof SharedAndroidH
   return (
     <View className="flex-1" onLayout={(event) => setLayoutWidth(event.nativeEvent.layout.width)}>
       <WorkspaceTabsContext value={context}>
-        <FabScrollContext value={onScroll}>
-          <FabTopContext value={fabTop}>
-            <FabSuppressionContext value={suppressionContext}>
-              <SafeAreaInsetsContext value={contentInsets}>{props.children}</SafeAreaInsetsContext>
-            </FabSuppressionContext>
-          </FabTopContext>
-        </FabScrollContext>
+        <FabLiftContext value={setLift}>
+          <FabScrollContext value={onScroll}>
+            <FabTopContext value={fabTop}>
+              <FabSuppressionContext value={suppressionContext}>
+                <SafeAreaInsetsContext value={contentInsets}>
+                  {props.children}
+                </SafeAreaInsetsContext>
+              </FabSuppressionContext>
+            </FabTopContext>
+          </FabScrollContext>
+        </FabLiftContext>
       </WorkspaceTabsContext>
       {showFab ? (
         <ScrollComposeButton
