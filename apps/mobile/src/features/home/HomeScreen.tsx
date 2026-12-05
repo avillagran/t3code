@@ -85,8 +85,11 @@ import {
   ThreadListV2SettledShelfHeader,
   ThreadListV2ShowMoreRow,
   ThreadListV2SnoozedShelfHeader,
+  ThreadListV2InputShelfHeader,
   ThreadListV2WorkingShelfHeader,
 } from "../threads/thread-list-v2-items";
+import { ThreadListV2DockedShelves } from "../threads/ThreadListV2DockedShelves";
+import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { useThreadRowProviderInstanceResolver } from "../threads/thread-provider-instance";
 import { useOpenThreadPullRequests } from "../threads/use-open-thread-pull-requests";
 import type { ThreadPrPresentation } from "../../state/thread-pr-presentation";
@@ -115,7 +118,7 @@ import {
 } from "./homeThreadList";
 import { createSwipeRowActivation } from "./swipe-row-activation";
 import { SwipeableScrollGateProvider, useSwipeableScrollGate } from "./thread-swipe-actions";
-import { FabTopContext, useFabScroll } from "./FabScrollContext";
+import { FabTopContext, useFabLift, useFabScroll } from "./FabScrollContext";
 import { useAndroidFloatingTabs } from "../settings/appearance/AppearancePreferencesProvider";
 import { holdLaunchSplashForHomeRows, settleLaunchSplashHomeRows } from "./home-launch-splash";
 import {
@@ -277,12 +280,14 @@ export function HomeScreen(props: HomeScreenProps) {
   const emptyTopInset = useWorkspaceListEmptyTopInset();
   const fabTop = use(FabTopContext);
   const floatingTabsEnabled = useAndroidFloatingTabs();
+  const { fabSize } = useAndroidControlSizing();
   const screenMetrics = useNativeLayoutMetrics();
   const contentSideInsets = usesNativeWorkspaceColumns
     ? (columnMetrics ?? screenMetrics)?.safeArea
     : undefined;
   // Wide Android lists need reading-width gutters to clear edges and camera cutouts.
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const [listRegionHeight, setListRegionHeight] = useState<number | null>(null);
   const androidListGutter =
     Platform.OS === "android"
       ? deriveCenteredContentHorizontalPadding({
@@ -333,6 +338,7 @@ export function HomeScreen(props: HomeScreenProps) {
     openThreadPullRequests(thread, pr);
   };
   const onFabScroll = useFabScroll();
+  const setFabLift = useFabLift();
   const listRef = useRef<LegendListRef>(null);
   const searchMode = threadsTab?.searchMode;
   const restoredOffset = threadsTab?.scrollOffset;
@@ -470,6 +476,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const {
     loaded: shelfPreferencesLoaded,
     settledShelfExpanded,
+    settledShelfDocked,
     snoozedShelfExpanded,
     workingShelfEnabled,
     workingShelfExpanded,
@@ -477,6 +484,8 @@ export function HomeScreen(props: HomeScreenProps) {
     collapsedProjectFolderKeys,
     toggleSettledShelf,
     toggleSnoozedShelf,
+    inputShelfExpanded,
+    toggleInputShelf,
     toggleWorkingShelf,
     toggleProjectFolder,
   } = useThreadListV2ShelfPreferences();
@@ -516,6 +525,8 @@ export function HomeScreen(props: HomeScreenProps) {
   const {
     layout: threadListV2Layout,
     items: threadListV2Items,
+    activeItems: activeThreadListV2Items,
+    dockedShelves,
     contentOnlyThreadKeys,
     olderSettledShelf,
   } = useThreadListV2({
@@ -539,10 +550,12 @@ export function HomeScreen(props: HomeScreenProps) {
     pendingOrder,
     shelfPreferencesLoaded,
     workingShelfEnabled,
+    inputShelfExpanded,
     workingShelfExpanded,
     projectFolders,
     snoozedShelfExpanded,
     settledShelfExpanded,
+    settledShelfDocked,
     selectedThreadKey,
   });
   // Called as `props.onSelectThread(...)`, the compiler would cache this handler on the whole
@@ -589,7 +602,16 @@ export function HomeScreen(props: HomeScreenProps) {
     actions: props.bulkActions,
     onBeforeEnterSelection: () => openSwipeableRef.current?.close(),
   });
-  const homeListItems = insertThreadListShelfSpacer(threadListV2Items);
+  const homeListItems = insertThreadListShelfSpacer(activeThreadListV2Items);
+  const hasDockedShelves = dockedShelves.length > 0;
+  // With Material tabs the shelves sit on the tab bar and the New thread button floats above them.
+  const fabRidesOnDock = Platform.OS === "android" && !floatingTabsEnabled && !sidebarSurface;
+  const reportDockHeight = fabRidesOnDock && hasDockedShelves ? setFabLift : undefined;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the FAB lives in the parent layout; drop its lift when the dock goes away
+  useEffect(() => {
+    if (!reportDockHeight) setFabLift?.(0);
+    return () => setFabLift?.(0);
+  }, [reportDockHeight, setFabLift]);
   const hasAnyThreads =
     props.threads.some((thread) => thread.archivedAt === null) ||
     props.pendingTasks.length > 0 ||
@@ -619,13 +641,20 @@ export function HomeScreen(props: HomeScreenProps) {
         : undefined,
     );
   }
+  // The FAB rides on the dock, so its lift cannot feed the dock's own clearance.
+  const dockBottomClearance = fabRidesOnDock ? insets.bottom + 8 : listPaddingBottom;
+  const listContentPaddingBottom = hasDockedShelves
+    ? fabRidesOnDock
+      ? 16 + fabSize + 16
+      : 16
+    : listPaddingBottom;
   const shelfAnchor = useThreadListShelfAnchor({
     listRef,
     listMounted,
     estimatedItemSize: ESTIMATED_THREAD_LIST_V2_ROW_HEIGHT,
     nativeTopInset: Platform.OS === "ios" ? contentTopInset : 0,
-    paddingBottom: listPaddingBottom,
-    hasShelves: homeListItems !== threadListV2Items,
+    paddingBottom: listContentPaddingBottom,
+    hasShelves: homeListItems !== activeThreadListV2Items,
   });
   const { bindContainer, maintainVisibleContentPosition } = useThreadListScrollAnchor(
     homeListItems,
@@ -655,7 +684,14 @@ export function HomeScreen(props: HomeScreenProps) {
     return false;
   };
 
-  const renderV2Item = ({ item }: { readonly item: HomeListItem }) => {
+  // Docked shelf rows are always on screen, so they skip the viewport's swipe activation.
+  const renderV2Item = ({
+    item,
+    docked = false,
+  }: {
+    readonly item: HomeListItem;
+    readonly docked?: boolean;
+  }) => {
     if (item.type === "v2-shelf-spacer") {
       return <ThreadListV2ShelfSpacer store={shelfAnchor.store} />;
     }
@@ -690,7 +726,18 @@ export function HomeScreen(props: HomeScreenProps) {
           onSwipeableClose={handleSwipeableClose}
           onSwipeableWillOpen={handleSwipeableWillOpen}
           simultaneousSwipeGesture={homeScrollGesture}
-          activationKey={item.key}
+          activationKey={docked ? undefined : item.key}
+        />
+      );
+    }
+    if (item.type === "v2-input-shelf") {
+      return (
+        <ThreadListV2InputShelfHeader
+          count={item.count}
+          disabled={item.disabled}
+          expanded={item.expanded}
+          onToggle={toggleInputShelf}
+          pane={sidebarSurface ? "sidebar" : "screen"}
         />
       );
     }
@@ -826,10 +873,11 @@ export function HomeScreen(props: HomeScreenProps) {
         onSwipeableClose={handleSwipeableClose}
         onSwipeableWillOpen={handleSwipeableWillOpen}
         simultaneousSwipeGesture={homeScrollGesture}
-        activationKey={item.key}
+        activationKey={docked ? undefined : item.key}
       />
     );
   };
+  const renderDockedV2Item = (item: ThreadListV2ListItem) => renderV2Item({ item, docked: true });
   const v2KeyExtractor = (item: HomeListItem) => item.key;
 
   // extraData changes invalidate every visible row; put reorder support and the minute clock on items to limit updates.
@@ -1002,6 +1050,24 @@ export function HomeScreen(props: HomeScreenProps) {
       />
     );
 
+  const showMoreSettledRow =
+    settledShelfExpanded && threadListV2Layout.hiddenSettledCount > 0 ? (
+      <ThreadListV2ShowMoreRow
+        pane={sidebarSurface ? "sidebar" : "screen"}
+        hiddenCount={threadListV2Layout.hiddenSettledCount}
+        {...(olderSettledShelf.loading
+          ? { state: "loading" as const }
+          : olderSettledShelf.failed
+            ? { state: "failed" as const }
+            : {})}
+        onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
+      />
+    ) : null;
+  const listSidePadding = {
+    paddingLeft: (contentSideInsets?.left ?? 0) + (sidebarSurface ? 8 : 0) + androidListGutter,
+    paddingRight: (contentSideInsets?.right ?? 0) + (sidebarSurface ? 8 : 0) + androidListGutter,
+  };
+
   if (Platform.OS === "android" && threadListV2Items.length === 0) {
     return (
       <View className={containerClassName}>
@@ -1024,6 +1090,7 @@ export function HomeScreen(props: HomeScreenProps) {
         <View
           ref={bindContainer}
           className={cn("flex-1", Platform.OS !== "android" && contentBackground)}
+          onLayout={(event) => setListRegionHeight(event.nativeEvent.layout.height)}
         >
           <SwipeableScrollGateProvider enabled={swipeEnabled} activation={swipeRowActivation}>
             <GestureDetector gesture={homeScrollGesture}>
@@ -1055,21 +1122,8 @@ export function HomeScreen(props: HomeScreenProps) {
                 ListHeaderComponent={v2ListHeader}
                 // Lifted above the rows so an iOS filter menu's dismissal morph is not covered.
                 ListHeaderComponentStyle={{ zIndex: 1 }}
-                ListFooterComponent={
-                  settledShelfExpanded && threadListV2Layout.hiddenSettledCount > 0 ? (
-                    <ThreadListV2ShowMoreRow
-                      pane={sidebarSurface ? "sidebar" : "screen"}
-                      hiddenCount={threadListV2Layout.hiddenSettledCount}
-                      {...(olderSettledShelf.loading
-                        ? { state: "loading" as const }
-                        : olderSettledShelf.failed
-                          ? { state: "failed" as const }
-                          : {})}
-                      onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
-                    />
-                  ) : null
-                }
-                ListEmptyComponent={v2ListEmpty}
+                ListFooterComponent={settledShelfDocked ? null : showMoreSettledRow}
+                ListEmptyComponent={hasDockedShelves ? null : v2ListEmpty}
                 style={{ flex: 1 }}
                 automaticallyAdjustsScrollIndicatorInsets={Platform.OS === "ios"}
                 contentInsetAdjustmentBehavior="never"
@@ -1086,14 +1140,24 @@ export function HomeScreen(props: HomeScreenProps) {
                 {...scrollGateHandlers}
                 scrollEventThrottle={16}
                 contentContainerStyle={{
-                  paddingLeft:
-                    (contentSideInsets?.left ?? 0) + (sidebarSurface ? 8 : 0) + androidListGutter,
-                  paddingRight:
-                    (contentSideInsets?.right ?? 0) + (sidebarSurface ? 8 : 0) + androidListGutter,
-                  paddingBottom: listPaddingBottom,
+                  ...listSidePadding,
+                  paddingBottom: listContentPaddingBottom,
                 }}
               />
             </GestureDetector>
+            <ThreadListV2DockedShelves
+              shelves={dockedShelves}
+              renderItem={renderDockedV2Item}
+              settledFooter={showMoreSettledRow}
+              regionHeight={listRegionHeight ?? windowHeight}
+              pane={sidebarSurface ? "sidebar" : "screen"}
+              style={{ ...listSidePadding, paddingBottom: dockBottomClearance }}
+              onLayout={
+                reportDockHeight
+                  ? (event) => reportDockHeight(event.nativeEvent.layout.height)
+                  : undefined
+              }
+            />
           </SwipeableScrollGateProvider>
         </View>
       </ScreenContent>

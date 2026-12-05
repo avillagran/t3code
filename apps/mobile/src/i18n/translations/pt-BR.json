@@ -1,6 +1,12 @@
 {
   "20bcb51b72f81d18": "Carregar mesmo assim",
   "ff043b6f11a3c75e": "Este arquivo é grande demais para a prévia.",
+  "c08a5c32c3d4a1f0": "Manter Concluídas embaixo",
+  "40cbeda0ccd165ed": "Mantém Concluídas abaixo de Trabalhando e Adiadas em vez de no fim da lista principal.",
+  "ca6dc67a8a155d9e": "Resposta",
+  "94c05abbcbb4cdda": ["Resposta (", ["count"], ")"],
+  "6ef79c48f1ce94d4": "Recolhe as conversas que precisam de resposta.",
+  "2c8a23b53109ecb2": "Expande as conversas que precisam de resposta.",
   "1cddd78588e82fc5": "Chats",
   "b6bcd5a674924f68": "Pull requests",
   "fa6d4078ba835d1f": "Issues",

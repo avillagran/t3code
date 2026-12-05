@@ -1,6 +1,12 @@
 {
   "20bcb51b72f81d18": "Charger quand même",
   "ff043b6f11a3c75e": "Ce fichier est trop volumineux pour être prévisualisé.",
+  "c08a5c32c3d4a1f0": "Garder Clos en bas",
+  "40cbeda0ccd165ed": "Garder Clos sous En cours et Reportés au lieu de la fin de la liste principale.",
+  "ca6dc67a8a155d9e": "Réponse",
+  "94c05abbcbb4cdda": ["Réponse (", ["count"], ")"],
+  "6ef79c48f1ce94d4": "Replie les fils qui attendent une réponse.",
+  "2c8a23b53109ecb2": "Développe les fils qui attendent une réponse.",
   "1cddd78588e82fc5": "Discussions",
   "b6bcd5a674924f68": "Pull requests",
   "fa6d4078ba835d1f": "Tickets",

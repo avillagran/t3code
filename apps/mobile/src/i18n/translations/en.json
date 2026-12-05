@@ -1,6 +1,12 @@
 {
   "20bcb51b72f81d18": "Load anyway",
   "ff043b6f11a3c75e": "This file is too large to preview.",
+  "c08a5c32c3d4a1f0": "Keep Settled at bottom",
+  "40cbeda0ccd165ed": "Keep Settled below Working and Snoozed instead of at the end of the main list.",
+  "ca6dc67a8a155d9e": "Input",
+  "94c05abbcbb4cdda": ["Input (", ["count"], ")"],
+  "6ef79c48f1ce94d4": "Collapses the input threads.",
+  "2c8a23b53109ecb2": "Expands the input threads.",
   "1cddd78588e82fc5": "Chats",
   "b6bcd5a674924f68": "Pull requests",
   "fa6d4078ba835d1f": "Issues",

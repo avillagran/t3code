@@ -1,6 +1,12 @@
 {
   "20bcb51b72f81d18": "Läs in ändå",
   "ff043b6f11a3c75e": "Filen är för stor för att förhandsgranska.",
+  "c08a5c32c3d4a1f0": "Håll Klara längst ned",
+  "40cbeda0ccd165ed": "Håll Klara under Arbetar och Snoozade i stället för i slutet av huvudlistan.",
+  "ca6dc67a8a155d9e": "Indata",
+  "94c05abbcbb4cdda": ["Indata (", ["count"], ")"],
+  "6ef79c48f1ce94d4": "Fäller ihop trådar som väntar på indata.",
+  "2c8a23b53109ecb2": "Expanderar trådar som väntar på indata.",
   "1cddd78588e82fc5": "Chattar",
   "b6bcd5a674924f68": "Pull requests",
   "fa6d4078ba835d1f": "Ärenden",

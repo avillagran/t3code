@@ -63,6 +63,7 @@ it("reuses a large thread list across tab renders and updates when its inputs ch
     workingShelfExpanded: false,
     snoozedShelfExpanded: false,
     settledShelfExpanded: true,
+    settledShelfDocked: false,
     selectedThreadKey: null,
   };
   const seen: Array<ReturnType<typeof useThreadListV2>> = [];
@@ -343,6 +344,7 @@ it("keeps list layout, resolvers, and unaffected rows stable across 12 hosts bec
       workingShelfExpanded: false,
       snoozedShelfExpanded: false,
       settledShelfExpanded: false,
+      settledShelfDocked: false,
       selectedThreadKey: null,
     });
     useLayoutEffect(() => {
@@ -548,6 +550,7 @@ it("computes per-row reorderSupported accurately across single pinned, active, s
       workingShelfExpanded: false,
       snoozedShelfExpanded: true,
       settledShelfExpanded: true,
+      settledShelfDocked: false,
       selectedThreadKey: null,
     });
     useLayoutEffect(() => {

@@ -1,6 +1,12 @@
 {
   "20bcb51b72f81d18": "Cargar de todos modos",
   "ff043b6f11a3c75e": "Este archivo es demasiado grande para la vista previa.",
+  "c08a5c32c3d4a1f0": "Mantener Resueltos abajo",
+  "40cbeda0ccd165ed": "Mantén Resueltos debajo de En curso y Pospuestos en lugar de al final de la lista principal.",
+  "ca6dc67a8a155d9e": "Respuesta",
+  "94c05abbcbb4cdda": ["Respuesta (", ["count"], ")"],
+  "6ef79c48f1ce94d4": "Colapsa los hilos que requieren una respuesta.",
+  "2c8a23b53109ecb2": "Expande los hilos que requieren una respuesta.",
   "1cddd78588e82fc5": "Chats",
   "b6bcd5a674924f68": "Pull requests",
   "fa6d4078ba835d1f": "Issues",

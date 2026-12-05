@@ -1,6 +1,12 @@
 {
   "20bcb51b72f81d18": "Trotzdem laden",
   "ff043b6f11a3c75e": "Diese Datei ist zu groß für die Vorschau.",
+  "c08a5c32c3d4a1f0": "„Erledigt“ unten halten",
+  "40cbeda0ccd165ed": "„Erledigt“ unter „In Arbeit“ und „Zurückgestellt“ halten statt am Ende der Hauptliste.",
+  "ca6dc67a8a155d9e": "Eingabe",
+  "94c05abbcbb4cdda": ["Eingabe (", ["count"], ")"],
+  "6ef79c48f1ce94d4": "Blendet Threads aus, die eine Eingabe benötigen.",
+  "2c8a23b53109ecb2": "Blendet Threads ein, die eine Eingabe benötigen.",
   "1cddd78588e82fc5": "Chats",
   "b6bcd5a674924f68": "Pull Requests",
   "fa6d4078ba835d1f": "Issues",

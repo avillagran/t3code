@@ -1,6 +1,12 @@
 {
   "20bcb51b72f81d18": "Wczytaj mimo to",
   "ff043b6f11a3c75e": "Ten plik jest za duży, aby wyświetlić podgląd.",
+  "c08a5c32c3d4a1f0": "Trzymaj Dokończone na dole",
+  "40cbeda0ccd165ed": "Trzymaj Dokończone pod sekcjami Działające i Uśpione zamiast na końcu głównej listy.",
+  "ca6dc67a8a155d9e": "Czekają na odpowiedź",
+  "94c05abbcbb4cdda": ["Czekają na odpowiedź (", ["count"], ")"],
+  "6ef79c48f1ce94d4": "Zwija wątki, które czekają na odpowiedź.",
+  "2c8a23b53109ecb2": "Rozwija wątki, które czekają na odpowiedź.",
   "1cddd78588e82fc5": "Czaty",
   "b6bcd5a674924f68": "Pull requesty",
   "fa6d4078ba835d1f": "Zgłoszenia",
