@@ -3728,10 +3728,10 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     const closedEventSequence = yield* modifyManagerState((state) => {
       closedSessionKeys.add(key);
       const current = state.sessions.get(key);
-      if (current !== undefined) {
+      if (current?.history) {
         closedHistories.add(current.history);
       }
-      if (Option.isSome(session)) {
+      if (Option.isSome(session) && session.value.history !== null) {
         closedHistories.add(session.value.history);
       }
       if (current === undefined) {
