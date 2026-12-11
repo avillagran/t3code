@@ -107,14 +107,12 @@ jobs:
         run: |
           npm install -g "$(jq -r .packageManager package.json)" && pnpm install --frozen-lockfile
           export PATH="$PWD/node_modules/.bin:$PATH"
-          failed=()
-          for pkg in packages/contracts packages/shared packages/client-runtime apps/server apps/web apps/desktop apps/mobile; do
-            (cd "$pkg" && vp run typecheck) >"$RUNNER_TEMP/typecheck-$(basename "$pkg").log" 2>&1 || failed+=("$pkg")
-          done
-          if [[ ${#failed[@]} -gt 0 ]]; then
-            for pkg in "${failed[@]}"; do grep -E 'error TS' "$RUNNER_TEMP/typecheck-$(basename "$pkg").log" | head -40; done
-            jq --arg failed "${failed[*]}" '.typecheck = $failed' "$RUNNER_TEMP/report.json" >"$RUNNER_TEMP/r" && mv "$RUNNER_TEMP/r" "$RUNNER_TEMP/report.json"
-            echo "::error::typecheck failed in ${failed[*]}"
+          # Upstream type checks the whole workspace in one pass (no per-package tasks).
+          if ! effect-tsgo vp check --no-fmt --no-lint >"$RUNNER_TEMP/typecheck.log" 2>&1; then
+            grep -E -A4 'typescript\(TS' "$RUNNER_TEMP/typecheck.log" | head -120
+            failed=$(grep -oE '^ +,-\[[^:]+' "$RUNNER_TEMP/typecheck.log" | sed -E 's/^ +,-\[//' | sort -u | head -40 | tr '\n' ' ' | sed 's/ $//')
+            jq --arg failed "${failed:-workspace}" '.typecheck = $failed' "$RUNNER_TEMP/report.json" >"$RUNNER_TEMP/r" && mv "$RUNNER_TEMP/r" "$RUNNER_TEMP/report.json"
+            echo "::error::typecheck failed in ${failed:-workspace}"
             exit 1
           fi
 

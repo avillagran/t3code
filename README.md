@@ -7,7 +7,7 @@ result as a release of this fork.
 - `patches.json` lists the patch branches (`patches/<name>`) in merge order. A patch with `base` is
   stacked on that patch.
 - `.github/workflows/o3-nightly.yml` checks for a new nightly every two hours. It rebases each patch,
-  merges the ones that apply into `o3/build`, typechecks the result, builds x64 and arm64 AppImages and an Android APK,
+  merges the ones that apply into `o3/build`, type checks the whole workspace (`effect-tsgo vp check --no-fmt --no-lint`), builds x64 and arm64 AppImages and an Android APK,
   and publishes a prerelease. The version adds one digit to the upstream run number, so
   `v0.1.12-nightly.20261124.5178` becomes `v0.1.12-nightly.20261124.51781`. The updater then treats
   it as newer than the official build and orders rebuilds after it.
