@@ -743,6 +743,7 @@ export function splitThreadListDockedShelves(
   for (const item of items) {
     if (
       item.type === "list-thread" ||
+      item.type === "list-group" ||
       item.type === "list-pending" ||
       item.type === "list-project-folder" ||
       item.type === "list-project-folder-more"
