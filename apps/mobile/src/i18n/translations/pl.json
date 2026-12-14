@@ -9321,5 +9321,6 @@
   "8df2dbefb38f01e9": "Ustawienie niezapisane",
   "80d6f348b2263cd0": "Ustawienie zapisane na części środowisk",
   "1c87438d92076772": ["Nie udało się zapisać na ", ["label"], ": ", ["message"]],
-  "e75521c17d51ef09": ["Zapisano na ", ["environments"], "."]
+  "e75521c17d51ef09": ["Zapisano na ", ["environments"], "."],
+  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"]
 }

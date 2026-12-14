@@ -8420,5 +8420,6 @@
   "8df2dbefb38f01e9": "Inställningen sparades inte",
   "80d6f348b2263cd0": "Inställningen sparades i vissa miljöer",
   "1c87438d92076772": ["Kunde inte spara på ", ["label"], ": ", ["message"]],
-  "e75521c17d51ef09": ["Sparat på ", ["environments"], "."]
+  "e75521c17d51ef09": ["Sparat på ", ["environments"], "."],
+  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"]
 }
