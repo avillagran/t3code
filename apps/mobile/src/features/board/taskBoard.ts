@@ -20,6 +20,7 @@ function panelForThread(thread: EnvironmentThreadShell, now: string): TaskBoardP
   if (thread.settledOverride === "settled") return "settled";
   if (effectiveSnoozed(thread, { now })) return "snoozed";
   switch (resolveThreadListRowStatus(thread)) {
+    case "action":
     case "approval":
     case "input":
     case "request":
