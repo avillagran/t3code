@@ -60,6 +60,7 @@ const PANEL_BY_STATUS: Record<ThreadListStatus, BoardPanelId> = {
   connecting: "working",
   reconnecting: "working",
   offline: "working",
+  action: "attention",
   approval: "attention",
   input: "attention",
   request: "attention",
