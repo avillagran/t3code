@@ -1,4 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import {
   DndContext,
   DragOverlay,
@@ -16,6 +17,7 @@ import {
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
+import { useMessages } from "gt-react";
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
 import {
   memo,
@@ -41,7 +43,6 @@ import { useProjects, useVisibleThreadShells } from "../../state/entities";
 import { readEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import type { SidebarThreadSummary } from "../../types";
 import { resolveThreadStatusPill } from "../Sidebar.logic";
@@ -134,6 +135,7 @@ const BoardCard = memo(function BoardCard(
   },
 ) {
   const { thread, onStartRename } = props;
+  const messages = useMessages();
   const pill = resolveThreadStatusPill({ thread });
   const openMenu = (position: { x: number; y: number }) =>
     showThreadContextMenu(scopeThreadRef(thread.environmentId, thread.id), position, {
@@ -173,7 +175,9 @@ const BoardCard = memo(function BoardCard(
           </span>
         ) : null}
         <span className="min-w-0 flex-1 truncate">{props.projectTitle}</span>
-        <span className="shrink-0">{formatRelativeTimeLabel(thread.updatedAt, props.nowMs)}</span>
+        <span className="shrink-0">
+          {formatRelativeTimeLabel(thread.updatedAt, messages, props.nowMs)}
+        </span>
       </span>
     </button>
   );
