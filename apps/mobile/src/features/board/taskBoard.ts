@@ -3,7 +3,7 @@ import {
   effectiveSnoozed,
   hasUnseenRunFailure,
 } from "@t3tools/client-runtime/state/thread-settled";
-import { isListedThreadLineage } from "@t3tools/contracts";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 
 import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-list";
 
