@@ -4106,8 +4106,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       section === "input" ||
                       section === "working";
                     const outline = outlines.get(threadKey);
+                    // Rows in a thread group keep the same layout as the rows outside one.
                     const rowVariant = outline
-                      ? "outline"
+                      ? isCard
+                        ? "card"
+                        : "slim"
                       : folderRow
                         ? folderRowsMultiline
                           ? "folder-multiline"
@@ -4141,6 +4144,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         groupTint={
                           groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined
                         }
+                        grouped={outline !== undefined}
                         layout={rowLayout}
                         section={section}
                         navigationParent={

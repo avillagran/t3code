@@ -891,6 +891,11 @@ type SidebarThreadRowProps = {
   activeGroup?: boolean | undefined;
   /** Outline rows: the group's color, drawn behind the row. */
   groupTint?: ProjectIconColor | undefined;
+  /**
+   * A card or slim row under a thread group. It keeps the user's row layout, like a row outside
+   * a group, and draws the group's connector and color like an outline row.
+   */
+  grouped?: boolean | undefined;
   layout: SidebarRowLayout;
   navigationParent?: string | undefined;
   /** Read by the list motion, which fades a row that moves into or out of Working. */
@@ -1303,8 +1308,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   };
 
   // A thread dragged on its own can land in another group, so it drops its tint.
-  const groupTint =
-    variant === "outline" && props.dragInGroup == null ? props.groupTint : undefined;
+  const inGroup = variant === "outline" || props.grouped === true;
+  const groupTint = inGroup && props.dragInGroup == null ? props.groupTint : undefined;
   const rowSurfaceClassName = cn(
     "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     variantAction === "unsettle" &&
@@ -1890,6 +1895,39 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   })}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
+  const groupTintClassName =
+    groupTint &&
+    cn(
+      "isolate before:absolute before:inset-x-0 before:-top-px before:bottom-0 before:-z-10",
+      props.lastInGroup && "before:rounded-b-md",
+      projectIconTintClassName(groupTint),
+    );
+  // One opacity group: the rail and the branch share pixels where they meet, and two translucent
+  // lines add up there. It ends at the row surface. The branch meets the middle of the first line.
+  const groupRail =
+    inGroup && props.dragInGroup !== false ? (
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute start-3 -top-px bottom-0 w-2",
+          "text-sidebar-foreground",
+          props.activeGroup ? "opacity-40" : "opacity-20",
+        )}
+      >
+        {props.lastInGroup ? null : (
+          <span className="absolute inset-y-0 start-0 border-s border-current" />
+        )}
+        <span
+          className={cn(
+            "absolute start-0 top-0 w-full rounded-es border-s border-b border-current",
+            variant === "card"
+              ? "h-[calc(var(--sidebar-content-inset)+--spacing(3)+1px)]"
+              : "h-[calc(--spacing(4.5)+1px)]",
+          )}
+        />
+      </span>
+    ) : null;
+
   if (variant !== "card") {
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || outline;
@@ -1927,34 +1965,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
-          (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
-          groupTint &&
-            cn(
-              "isolate before:absolute before:inset-x-0 before:-top-px before:bottom-0 before:-z-10",
-              props.lastInGroup && "before:rounded-b-md",
-              projectIconTintClassName(groupTint),
-            ),
+          (props.dragInGroup ?? inGroup) && "ps-5",
+          inGroup && "relative",
+          groupTintClassName,
         )}
       >
-        {outline && props.dragInGroup !== false ? (
-          // One opacity group: the rail and the branch share pixels where they meet, and two
-          // translucent lines add up there. It ends at the row surface.
-          <span
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute start-3 -top-px bottom-0 w-2",
-              "text-sidebar-foreground",
-              props.activeGroup ? "opacity-40" : "opacity-20",
-            )}
-          >
-            {props.lastInGroup ? null : (
-              <span className="absolute inset-y-0 start-0 border-s border-current" />
-            )}
-            {/* Meets the middle of the title line at any interface font size. */}
-            <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
-          </span>
-        ) : null}
+        {groupRail}
         <ThreadHoverCardTrigger
           card={detailsTooltip}
           disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
@@ -2192,10 +2208,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "list-none py-0.5 [content-visibility:auto]",
         sortable?.isDragging && "relative z-20",
-        props.dragInGroup && "ps-5",
+        props.followsGroupDrag && "z-20 bg-sidebar",
+        (props.dragInGroup ?? inGroup) && "ps-5",
+        inGroup && "relative",
+        groupTintClassName,
       )}
       style={{ ...sortableRootProps.style, containIntrinsicSize: `auto ${cardHeight}` }}
     >
+      {groupRail}
       <ThreadHoverCardTrigger
         card={detailsTooltip}
         disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}

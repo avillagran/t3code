@@ -1797,10 +1797,42 @@ describe("sidebar thread group rows", () => {
       </SidebarProvider>,
     );
     const groupedRow = () =>
-      screen.container.querySelector<HTMLElement>('[data-testid="sidebar-row-outline"]');
+      screen.container.querySelector<HTMLElement>(
+        '[data-thread-item] [data-sidebar-row][aria-label*="Grouped thread"]',
+      );
     await expect.poll(groupedRow).not.toBeNull();
 
     expect(groupedRow()!.querySelector('[data-slot="project-monogram"]')).toBeNull();
+  });
+
+  it("lays a grouped row out like the rows outside a group", async () => {
+    const activeProject = project("active");
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      makeThreadFixture({
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+        id: ThreadId.make("grouped-layout-thread"),
+        title: "Grouped layout thread",
+        group: { id: "layout-group", name: "Layout group" },
+      }),
+    ]);
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(
+      new Set([activeProject.environmentId]),
+    );
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const groupedRow = () =>
+      screen.container.querySelector<HTMLElement>(
+        '[data-thread-item] [data-sidebar-row][aria-label*="Grouped layout thread"]',
+      );
+    await expect.poll(groupedRow).not.toBeNull();
+
+    expect(screen.container.querySelector('[data-testid="sidebar-row-outline"]')).toBeNull();
+    expect(groupedRow()!.dataset.testid).toBe("sidebar-row-card");
   });
 });
 
