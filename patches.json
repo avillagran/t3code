@@ -29,6 +29,10 @@
       "base": "usage-strip"
     },
     {
+      "name": "grouped-row-layout",
+      "base": "sidebar-shelves"
+    },
+    {
       "name": "mobile-sidebar",
       "base": "sidebar-shelves"
     },
