@@ -171,7 +171,7 @@ const BoardCard = memo(function BoardCard(
         {pill ? (
           <span className={`inline-flex shrink-0 items-center gap-1 ${pill.colorClass}`}>
             <span className={`size-1.5 rounded-full ${pill.dotClass}`} />
-            {pill.label}
+            {messages(pill.label)}
           </span>
         ) : null}
         <span className="min-w-0 flex-1 truncate">{props.projectTitle}</span>
