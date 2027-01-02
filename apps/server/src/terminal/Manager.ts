@@ -684,6 +684,8 @@ function recordOmittedQueries(session: TerminalSessionState, sequence: number, d
  * resize keep their old rows. Null inside a full-screen program.
  */
 function cursorPositionReport(session: TerminalSessionState): string | null {
+  // An exited session's history is on disk, and nothing is left to answer.
+  if (session.history === null) return null;
   const history = session.history.suffix(CURSOR_HISTORY_LENGTH);
   const isCut = history.length === CURSOR_HISTORY_LENGTH;
   if (history.lastIndexOf("\u001b[?1049h") > history.lastIndexOf("\u001b[?1049l")) return null;
